@@ -176,7 +176,7 @@ class PluginServiceProvider
     {
         $config = $c->get('plugin.config');
         $envProvider = \Simp\Pindrop\Services\EnvServiceProvider::getInstance();
-        $pluginManager = new PluginManager($envProvider, $config['plugin_root'], $config['config_root']);
+        $pluginManager = new PluginManager($envProvider, $c->get('cache'), $config['plugin_root'], $config['config_root']);
         $pluginManager->setContainer($c);
         // NOTE: registerPluginServices() is intentionally NOT called here.
         // Calling it inside a factory causes a circular dependency because

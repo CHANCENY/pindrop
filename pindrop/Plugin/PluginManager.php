@@ -8,6 +8,7 @@ use DI\Container;
 use Exception;
 use InvalidArgumentException;
 use Reflection;
+use Simp\Pindrop\Caching\Cache;
 use Simp\Pindrop\Events\SystemEvents\Events;
 use Simp\Pindrop\Message\Message;
 use Simp\Pindrop\Routing\AttributeRoute;
@@ -52,9 +53,11 @@ class PluginManager
     // rediscoverPlugins() runs.  In development it is never written.
     private ?string $manifestCacheFile = null;
     private bool $cacheEnabled = false;
+    private Cache $cache;
 
     public function __construct(
         EnvServiceProvider $envProvider,
+        Cache $cache,
         ?string $pluginRoot = null,
         ?string $configRoot = null
     ) {
@@ -62,6 +65,7 @@ class PluginManager
         $this->pluginRoot = $pluginRoot ?? $envProvider->get('PLUGIN_ROOT', __DIR__ . '/../../modules');
         $this->configRoot = $configRoot ?? $envProvider->get('CONFIG', __DIR__ . '/../../config/sync');
         $this->tableRegistry = new \Simp\Pindrop\Database\PluginTableRegistry();
+        $this->cache = $cache;
 
         // Enable manifest cache in production only.
         // In development YAML files are parsed fresh every request so changes
@@ -243,23 +247,13 @@ class PluginManager
      */
     private function loadFromManifestCache(): bool
     {
-        if (!file_exists($this->manifestCacheFile)) {
+
+        if (!$this->cache->has('system.plugins.settings')) {
             return false;
         }
 
-        try {
-            $manifest = require $this->manifestCacheFile;
-        } catch (\Throwable $e) {
-            // Corrupted cache file — delete and rebuild
-            @unlink($this->manifestCacheFile);
-            return false;
-        }
-
-        if (!is_array($manifest) || empty($manifest['_version'] ?? null)) {
-            @unlink($this->manifestCacheFile);
-            return false;
-        }
-
+        $manifest = $this->cache->getContexts('system.plugins.settings');
+        
         $this->plugins = $manifest['plugins'] ?? [];
         $this->enabledPlugins = $manifest['enabledPlugins'] ?? [];
         $this->pluginConfigs = $manifest['pluginConfigs'] ?? [];
@@ -305,12 +299,13 @@ class PluginManager
         ];
 
         $php = '<?php return ' . var_export($manifest, true) . ';' . PHP_EOL;
+        $this->cache->set("system.plugins.settings", -1, ...$manifest);
 
         // Write atomically: write to a temp file then rename so a concurrent
         // request never reads a half-written cache file.
-        $tmp = $this->manifestCacheFile . '.tmp.' . getmypid();
-        file_put_contents($tmp, $php, LOCK_EX);
-        rename($tmp, $this->manifestCacheFile);
+        // $tmp = $this->manifestCacheFile . '.tmp.' . getmypid();
+        // file_put_contents($tmp, $php, LOCK_EX);
+        // rename($tmp, $this->manifestCacheFile);
     }
 
     /**
@@ -319,9 +314,10 @@ class PluginManager
      */
     public function clearManifestCache(): void
     {
-        if ($this->manifestCacheFile && file_exists($this->manifestCacheFile)) {
-            @unlink($this->manifestCacheFile);
-        }
+        $this->cache->delete('system.plugins.settings');
+        // if ($this->manifestCacheFile && file_exists($this->manifestCacheFile)) {
+        //     @unlink($this->manifestCacheFile);
+        // }
     }
 
     /**

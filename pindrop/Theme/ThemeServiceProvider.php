@@ -33,7 +33,9 @@ class ThemeServiceProvider
             'theme.config' => \DI\factory([self::class, 'buildThemeConfig']),
             
             // Theme manager
-            'theme.manager' => function(\DI\Container $c) { return new ThemeManager(\Simp\Pindrop\Services\EnvServiceProvider::getInstance(), $c->get('theme.config')['themes_dir']); },
+            'theme.manager' => function(\DI\Container $c) { 
+                return new ThemeManager(\Simp\Pindrop\Services\EnvServiceProvider::getInstance(),
+                $c->get('cache'), $c->get('theme.config')['themes_dir']); },
             
             // Aliases for convenience
             ThemeManager::class => function(\DI\Container $c) { return $c->get('theme.manager'); },

@@ -1,10 +1,132 @@
-#!/bin/bash
 
-LANDO="/home/chance/.lando/bin/lando"
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+#!/usr/bin/env bash
 
-# Go to the project directory
-cd "$SCRIPT_DIR" || exit 1
+#
+# Pindrop Cron Runner
+#
+# Usage:
+#   ./cron
+#   ./cron --dev
+#
 
-echo "Lando environment not detected. Running cron locally..."
-    ./pindro cron:run
+set -o pipefail
+
+# --------------------------------------------------
+# Project directory
+# --------------------------------------------------
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+cd "$SCRIPT_DIR" || {
+    echo "Error: Could not access project directory."
+    exit 1
+}
+
+# --------------------------------------------------
+# Process arguments
+# --------------------------------------------------
+
+CRON_COMMAND="cron:run"
+
+case "${1:-}" in
+    "")
+        ;;
+    --dev)
+        CRON_COMMAND="cron:dev-cron"
+        ;;
+    --help|-h)
+        echo "Usage: ./cron [--dev]"
+        echo ""
+        echo "Options:"
+        echo "  --dev    Run development cron."
+        echo "  --help   Display this help message."
+        exit 0
+        ;;
+    *)
+        echo "Error: Unknown argument: $1"
+        echo "Usage: ./cron [--dev]"
+        exit 1
+        ;;
+esac
+
+# --------------------------------------------------
+# Validate Pindrop executable
+# --------------------------------------------------
+
+if [[ ! -f "./pindro" ]]; then
+    echo "Error: Pindrop executable not found."
+    exit 1
+fi
+
+# --------------------------------------------------
+# Local execution
+# --------------------------------------------------
+
+run_local() {
+    echo "Running Pindrop cron locally..."
+
+    php ./pindro "$CRON_COMMAND"
+
+    return $?
+}
+
+# --------------------------------------------------
+# Detect Lando installation
+# --------------------------------------------------
+
+LANDO_BIN="$(command -v lando 2>/dev/null)"
+
+if [[ -z "$LANDO_BIN" ]]; then
+    echo "Lando is not installed."
+    run_local
+    exit $?
+fi
+
+# --------------------------------------------------
+# Detect Lando project
+# --------------------------------------------------
+
+if [[ ! -f ".lando.yml" ]]; then
+    echo "This is not a Lando project."
+    run_local
+    exit $?
+fi
+
+echo "Lando project detected."
+
+# --------------------------------------------------
+# Detect running appserver
+# --------------------------------------------------
+
+LANDO_LIST="$(lando list 2>/dev/null)"
+
+if [[ $? -ne 0 || -z "$LANDO_LIST" ]]; then
+    echo "Unable to retrieve Lando status."
+    run_local
+    exit $?
+fi
+
+APP_SERVER_RUNNING="$(printf '%s\n' "$LANDO_LIST" | awk '
+    /service: .appserver./ { found=1 }
+    /running: true/ && found {
+        print "yes"
+        exit
+    }
+')"
+
+if [[ "$APP_SERVER_RUNNING" != "yes" ]]; then
+    echo "Lando appserver is not running."
+    run_local
+    exit $?
+fi
+
+# --------------------------------------------------
+# Execute inside Lando
+# --------------------------------------------------
+
+echo "Lando appserver is running."
+echo "Executing: $CRON_COMMAND"
+
+lando ssh -c "./pindro $CRON_COMMAND"
+
+exit $?

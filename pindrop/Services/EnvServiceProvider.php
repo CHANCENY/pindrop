@@ -8,6 +8,8 @@ use DI\Container;
 use DI\ContainerBuilder;
 use Psr\Container\ContainerInterface;
 
+use function DI\value;
+
 class EnvServiceProvider
 {
     private array $envVars = [];
@@ -177,6 +179,7 @@ class EnvServiceProvider
         $definitions['env.plugin_root'] = fn() => $_ENV['PLUGIN_ROOT'] ?? null;
         $definitions['env.all'] = fn() => $_ENV;
         $definitions['env.services'] = \DI\value($this); // pre-built instance, \DIalue() bypasses compilation
+        $definitions['container']    = function(Container $c){ return $c; };
 
         $builder->addDefinitions($definitions);
     }

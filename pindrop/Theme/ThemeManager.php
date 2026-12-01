@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Simp\Pindrop\Theme;
 
+use Simp\Pindrop\Caching\Cache;
 use Simp\Pindrop\Services\EnvServiceProvider;
 use Symfony\Component\Yaml\Yaml;
 
@@ -21,13 +22,17 @@ class ThemeManager
     private array $themeConfigs = [];
     private ?string $manifestCacheFile = null;
     private bool    $cacheEnabled      = false;
+    private Cache $cache;
     
     public function __construct(
         EnvServiceProvider $envProvider,
+        Cache $cache,
         ?string $themesDir = null
     ) {
         $this->envProvider = $envProvider;
         $this->themesDir = $themesDir ?? $envProvider->get('THEMES_DIR', __DIR__ . '/../../themes');
+        
+        $this->cache = $cache;
 
         $env = getenv('APP_ENV') ?: 'development';
         if ($env === 'production') {
@@ -61,19 +66,11 @@ class ThemeManager
 
     private function loadFromManifestCache(): bool
     {
-        if (!file_exists($this->manifestCacheFile)) {
+        if (!$this->cache->has('system.themes.settings')) {
             return false;
         }
-        try {
-            $manifest = require $this->manifestCacheFile;
-        } catch (\Throwable $e) {
-            @unlink($this->manifestCacheFile);
-            return false;
-        }
-        if (!is_array($manifest) || empty($manifest['_version'] ?? null)) {
-            @unlink($this->manifestCacheFile);
-            return false;
-        }
+        $manifest = $this->cache->getContexts('system.themes.settings');
+        
         $this->themes       = $manifest['themes']       ?? [];
         $this->themeConfigs = $manifest['themeConfigs'] ?? [];
         return true;
@@ -87,17 +84,13 @@ class ThemeManager
             'themes'      => $this->themes,
             'themeConfigs'=> $this->themeConfigs,
         ];
-        $php = '<?php return ' . var_export($manifest, true) . ';' . PHP_EOL;
-        $tmp = $this->manifestCacheFile . '.tmp.' . getmypid();
-        file_put_contents($tmp, $php, LOCK_EX);
-        rename($tmp, $this->manifestCacheFile);
+        
+        $this->cache->set('system.themes.settings',...$manifest);
     }
 
     public function clearManifestCache(): void
     {
-        if ($this->manifestCacheFile && file_exists($this->manifestCacheFile)) {
-            @unlink($this->manifestCacheFile);
-        }
+        $this->cache->delete('system.themes.settings');
     }
     
     /**

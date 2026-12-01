@@ -6,6 +6,8 @@ namespace Simp\Pindrop\Services;
 
 use DI\Container;
 use DI\ContainerBuilder;
+use Simp\Pindrop\Caching\Cache;
+use Simp\Pindrop\Caching\CacheServiceProvider;
 use Simp\Pindrop\Logger\LoggerServiceProvider;
 use Simp\Pindrop\Mail\MailServiceProvider;
 use Simp\Pindrop\Mysql\SchemaServiceProvider;
@@ -49,6 +51,7 @@ class ServiceProvider
         $this->providers[] = new RoutingServiceProvider($envProvider);
         $this->providers[] = new UserServiceProvider($envProvider);
         $this->providers[] = new SessionServiceProvider($envProvider);
+        $this->providers[] = new CacheServiceProvider($envProvider);
     }
     
     /**
@@ -134,6 +137,8 @@ class ServiceProvider
             } elseif ($provider instanceof UserServiceProvider) {
                 $provider->configureContainer($builder);
             }elseif ($provider instanceof SessionServiceProvider) {
+                $provider->configureContainer($builder);
+            }elseif ($provider instanceof CacheServiceProvider) {
                 $provider->configureContainer($builder);
             }
         }
@@ -338,6 +343,7 @@ class ServiceProvider
             'routing' => RoutingServiceProvider::class,
             'database' => DatabaseServiceProvider::class,
             'user' => UserServiceProvider::class,
+            'cache' => Cache::class
         ];
     }
     
