@@ -59,7 +59,7 @@ class File
     ) {
         $this->database = $database ?? $this->getDefaultDatabase();
         $this->logger = $logger ?? new NullLogger();
-        
+
         $this->fromArray($data);
     }
 
@@ -75,7 +75,7 @@ class File
                 return $container->get('database');
             }
         }
-        
+
         // Fallback to create new instance
         return new DatabaseService($this->getDefaultDbConfig());
     }
@@ -127,14 +127,14 @@ class File
      */
     public function loadById(int $id): ?self
     {
-  
-        $data = $this->database->table('file_managed')->where('id', $id)->whereNull('deleted_at')->first();
-        
+
+        $data = $this->database->table('file_managed')->where('id', '=', $id)->whereNull('deleted_at')->first();
+
         if ($data) {
             $this->fromArray($data);
             return $this;
         }
-        
+
         return null;
     }
 
@@ -144,12 +144,12 @@ class File
     public function loadByUuidInstance(string $uuid): ?self
     {
         $data = $this->database->table('file_managed')->where('uuid', '=', $uuid)->whereNull('deleted_at')->first();
-        
+
         if ($data) {
             $this->fromArray($data);
             return $this;
         }
-        
+
         return null;
     }
 
@@ -159,12 +159,12 @@ class File
     public function loadByUriInstance(string $uri): ?self
     {
         $data = $this->database->table('file_managed')->where('uri', '=', $uri)->whereNull('deleted_at')->first();
-        
+
         if ($data) {
             $this->fromArray($data);
             return $this;
         }
-        
+
         return null;
     }
 
@@ -233,7 +233,7 @@ class File
         ];
 
         $this->id = $this->database->table('file_managed')->insert($data);
-        
+
         if ($this->id) {
             $this->logger->info('File created', [
                 'id' => $this->id,
@@ -301,7 +301,7 @@ class File
 
         try {
             $this->deletedAt = new \DateTime();
-            
+
             $data = ['deleted_at' => $this->deletedAt->format('Y-m-d H:i:s')];
             $result = $this->database->table('file_managed')->where('id', '=', $this->id)->update($data);
 
@@ -334,6 +334,10 @@ class File
         }
 
         try {
+            if (!\getAppContainer()->get('filesystem')->delete($this->uri)) {
+                return false;
+            }
+
             // Check if DatabaseService has a delete method, otherwise use query
             $result = $this->database->table('file_managed')->where('id', '=', $this->id)->delete();
             if ($result) {
@@ -342,7 +346,6 @@ class File
                     'uuid' => $this->uuid,
                     'filename' => $this->filename
                 ]);
-                unlink($this->uri);
                 return true;
             }
 
@@ -370,9 +373,9 @@ class File
      */
     public function loadByUserId(int $uid): array
     {
-   
+
         $files = $this->database->table('file_managed')->where('uid', '=', $uid)->whereNull('deleted_at')->orderBy('created_at', 'desc')->get();
-        
+
         return array_map(function ($fileData) {
             return new self($fileData, $this->database, $this->logger);
         }, $files);
@@ -404,7 +407,11 @@ class File
      */
     public function getPublicUrl(): string
     {
-        return \getAppContainer()->get('filesystem')->getPublicUrl($this->uri);
+        try {
+            return \getAppContainer()->get('filesystem')->getPublicUrl($this->uri);
+        } catch (\Throwable) {
+            return $this->uri;
+        }
     }
 
     /**
@@ -413,8 +420,8 @@ class File
     public function getFormattedSize(): string
     {
         try {
-         
-            return  $this->formatFileSize($this->filesize);
+
+            return $this->formatFileSize($this->filesize);
         } catch (\Exception $e) {
             return $this->formatFileSize($this->filesize);
         }
@@ -443,11 +450,14 @@ class File
     {
         return sprintf(
             '%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
-            mt_rand(0, 0xffff), mt_rand(0, 0xffff),
+            mt_rand(0, 0xffff),
+            mt_rand(0, 0xffff),
             mt_rand(0, 0xffff),
             mt_rand(0, 0x0fff) | 0x4000,
             mt_rand(0, 0x3fff) | 0x8000,
-            mt_rand(0, 0xffff), mt_rand(0, 0xffff), mt_rand(0, 0xffff)
+            mt_rand(0, 0xffff),
+            mt_rand(0, 0xffff),
+            mt_rand(0, 0xffff)
         );
     }
 
@@ -502,12 +512,12 @@ class File
             }
             unset($data['metadata']);
         }
-        
+
         // Handle datetime fields separately to avoid type issues
         $createdAt = null;
         $updatedAt = null;
         $deletedAt = null;
-        
+
         if (isset($data['created_at'])) {
             if (is_string($data['created_at'])) {
                 $createdAt = new \DateTime($data['created_at']);
@@ -516,7 +526,7 @@ class File
             }
             unset($data['created_at']);
         }
-        
+
         if (isset($data['updated_at'])) {
             if (is_string($data['updated_at'])) {
                 $updatedAt = new \DateTime($data['updated_at']);
@@ -525,7 +535,7 @@ class File
             }
             unset($data['updated_at']);
         }
-        
+
         if (isset($data['deleted_at'])) {
             if (is_string($data['deleted_at'])) {
                 $deletedAt = new \DateTime($data['deleted_at']);
@@ -534,7 +544,7 @@ class File
             }
             unset($data['deleted_at']);
         }
-        
+
         foreach ($data as $key => $value) {
             $method = 'set' . str_replace('_', '', ucwords($key, '_'));
             if (method_exists($this, $method)) {
@@ -543,7 +553,7 @@ class File
                 $this->$key = $value;
             }
         }
-        
+
         // Set datetime fields after processing to avoid type issues
         if ($createdAt !== null) {
             $this->createdAt = $createdAt;
@@ -554,7 +564,7 @@ class File
         if ($deletedAt !== null) {
             $this->deletedAt = $deletedAt;
         }
-        
+
         // Set metadata after processing to avoid type issues
         if ($metadata !== null) {
             $this->metadata = $metadata;
@@ -562,56 +572,203 @@ class File
     }
 
     // Getters and Setters
-    public function getId(): ?int { return $this->id; }
-    public function getUuid(): ?string { return $this->uuid; }
-    public function getFilename(): string { return $this->filename; }
-    public function getUri(): string { return $this->uri; }
-    public function getFilemime(): string { return $this->filemime; }
-    public function getFilesize(): int { return $this->filesize; }
-    public function getStatus(): int { return $this->status; }
-    public function getTimestamp(): int { return $this->timestamp; }
-    public function getUid(): ?int { return $this->uid; }
-    public function getFieldName(): ?string { return $this->fieldName; }
-    public function getEntityType(): ?string { return $this->entityType; }
-    public function getEntityId(): ?int { return $this->entityId; }
-    public function getBundle(): ?string { return $this->bundle; }
-    public function getLangcode(): string { return $this->langcode; }
-    public function getAlt(): ?string { return $this->alt; }
-    public function getTitle(): ?string { return $this->title; }
-    public function getDescription(): ?string { return $this->description; }
-    public function getWidth(): ?int { return $this->width; }
-    public function getHeight(): ?int { return $this->height; }
-    public function getDuration(): ?float { return $this->duration; }
-    public function getChecksum(): ?string { return $this->checksum; }
-    public function getMetadata(): ?array { return $this->metadata; }
-    public function getCreatedAt(): ?\DateTime { return $this->createdAt; }
-    public function getUpdatedAt(): ?\DateTime { return $this->updatedAt; }
-    public function getDeletedAt(): ?\DateTime { return $this->deletedAt; }
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+    public function getUuid(): ?string
+    {
+        return $this->uuid;
+    }
+    public function getFilename(): string
+    {
+        return $this->filename;
+    }
+    public function getUri(): string
+    {
+        return $this->uri;
+    }
+    public function getFilemime(): string
+    {
+        return $this->filemime;
+    }
+    public function getFilesize(): int
+    {
+        return $this->filesize;
+    }
+    public function getStatus(): int
+    {
+        return $this->status;
+    }
+    public function getTimestamp(): int
+    {
+        return $this->timestamp;
+    }
+    public function getUid(): ?int
+    {
+        return $this->uid;
+    }
+    public function getFieldName(): ?string
+    {
+        return $this->fieldName;
+    }
+    public function getEntityType(): ?string
+    {
+        return $this->entityType;
+    }
+    public function getEntityId(): ?int
+    {
+        return $this->entityId;
+    }
+    public function getBundle(): ?string
+    {
+        return $this->bundle;
+    }
+    public function getLangcode(): string
+    {
+        return $this->langcode;
+    }
+    public function getAlt(): ?string
+    {
+        return $this->alt;
+    }
+    public function getTitle(): ?string
+    {
+        return $this->title;
+    }
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+    public function getWidth(): ?int
+    {
+        return $this->width;
+    }
+    public function getHeight(): ?int
+    {
+        return $this->height;
+    }
+    public function getDuration(): ?float
+    {
+        return $this->duration;
+    }
+    public function getChecksum(): ?string
+    {
+        return $this->checksum;
+    }
+    public function getMetadata(): ?array
+    {
+        return $this->metadata;
+    }
+    public function getCreatedAt(): ?\DateTime
+    {
+        return $this->createdAt;
+    }
+    public function getUpdatedAt(): ?\DateTime
+    {
+        return $this->updatedAt;
+    }
+    public function getDeletedAt(): ?\DateTime
+    {
+        return $this->deletedAt;
+    }
 
-    public function setUuid(?string $uuid): void { $this->uuid = $uuid; }
-    public function setFilename(string $filename): void { $this->filename = $filename; }
-    public function setUri(string $uri): void { $this->uri = $uri; }
-    public function setFilemime(string $filemime): void { $this->filemime = $filemime; }
-    public function setFilesize(int $filesize): void { $this->filesize = $filesize; }
-    public function setStatus(int $status): void { $this->status = $status; }
-    public function setTimestamp(int $timestamp): void { $this->timestamp = $timestamp; }
-    public function setUid(?int $uid): void { $this->uid = $uid; }
-    public function setFieldName(?string $fieldName): void { $this->fieldName = $fieldName; }
-    public function setEntityType(?string $entityType): void { $this->entityType = $entityType; }
-    public function setEntityId(?int $entityId): void { $this->entityId = $entityId; }
-    public function setBundle(?string $bundle): void { $this->bundle = $bundle; }
-    public function setLangcode(string $langcode): void { $this->langcode = $langcode; }
-    public function setAlt(?string $alt): void { $this->alt = $alt; }
-    public function setTitle(?string $title): void { $this->title = $title; }
-    public function setDescription(?string $description): void { $this->description = $description; }
-    public function setWidth(?int $width): void { $this->width = $width; }
-    public function setHeight(?int $height): void { $this->height = $height; }
-    public function setDuration(?float $duration): void { $this->duration = $duration; }
-    public function setChecksum(?string $checksum): void { $this->checksum = $checksum; }
-    public function setMetadata(?array $metadata): void { $this->metadata = $metadata; }
-    public function setCreatedAt(?\DateTime $createdAt): void { $this->createdAt = $createdAt; }
-    public function setUpdatedAt(?\DateTime $updatedAt): void { $this->updatedAt = $updatedAt; }
-    public function setDeletedAt(?\DateTime $deletedAt): void { $this->deletedAt = $deletedAt; }
+    public function setUuid(?string $uuid): void
+    {
+        $this->uuid = $uuid;
+    }
+    public function setFilename(string $filename): void
+    {
+        $this->filename = $filename;
+    }
+    public function setUri(string $uri): void
+    {
+        $this->uri = $uri;
+    }
+    public function setFilemime(string $filemime): void
+    {
+        $this->filemime = $filemime;
+    }
+    public function setFilesize(int $filesize): void
+    {
+        $this->filesize = $filesize;
+    }
+    public function setStatus(int $status): void
+    {
+        $this->status = $status;
+    }
+    public function setTimestamp(int $timestamp): void
+    {
+        $this->timestamp = $timestamp;
+    }
+    public function setUid(?int $uid): void
+    {
+        $this->uid = $uid;
+    }
+    public function setFieldName(?string $fieldName): void
+    {
+        $this->fieldName = $fieldName;
+    }
+    public function setEntityType(?string $entityType): void
+    {
+        $this->entityType = $entityType;
+    }
+    public function setEntityId(?int $entityId): void
+    {
+        $this->entityId = $entityId;
+    }
+    public function setBundle(?string $bundle): void
+    {
+        $this->bundle = $bundle;
+    }
+    public function setLangcode(string $langcode): void
+    {
+        $this->langcode = $langcode;
+    }
+    public function setAlt(?string $alt): void
+    {
+        $this->alt = $alt;
+    }
+    public function setTitle(?string $title): void
+    {
+        $this->title = $title;
+    }
+    public function setDescription(?string $description): void
+    {
+        $this->description = $description;
+    }
+    public function setWidth(?int $width): void
+    {
+        $this->width = $width;
+    }
+    public function setHeight(?int $height): void
+    {
+        $this->height = $height;
+    }
+    public function setDuration(?float $duration): void
+    {
+        $this->duration = $duration;
+    }
+    public function setChecksum(?string $checksum): void
+    {
+        $this->checksum = $checksum;
+    }
+    public function setMetadata(?array $metadata): void
+    {
+        $this->metadata = $metadata;
+    }
+    public function setCreatedAt(?\DateTime $createdAt): void
+    {
+        $this->createdAt = $createdAt;
+    }
+    public function setUpdatedAt(?\DateTime $updatedAt): void
+    {
+        $this->updatedAt = $updatedAt;
+    }
+    public function setDeletedAt(?\DateTime $deletedAt): void
+    {
+        $this->deletedAt = $deletedAt;
+    }
 
     /**
      * Check if file is permanent
@@ -653,27 +810,5 @@ class File
     {
         $this->status = self::STATUS_TEMPORARY;
         return $this->save();
-    }
-
-    public function fetchFiles(int $limit = 10, int $page = 1, string $search = ''): array
-    {
-        $query = $this->database->table('file_managed')->whereNull('deleted_at');
-
-        if (!empty($search)) {
-            $query->where('filename', 'LIKE', '%' . $search . '%');
-        }
-
-        $offset = ($page - 1) * $limit;
-        $filesData = $query->orderBy('created_at', 'desc')->limit($limit)->offset($offset)->get();
-
-        return array_map(function ($fileData) {
-            return new self($fileData, $this->database, $this->logger);
-        }, $filesData);
-    }
-
-    public static function getFiles(int $limit = 10, int $page = 1, string $search = '', ?DatabaseService $database = null): array
-    {
-        $instance = new self([], $database);
-        return $instance->fetchFiles($limit, $page, $search);
     }
 }
