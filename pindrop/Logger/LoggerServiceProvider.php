@@ -42,7 +42,7 @@ class LoggerServiceProvider
                 $c->get('logger.config')['max_file_size'],
                 $c->get('logger.config')['max_files'],
                 $c->get('logger.config')['enabled']
-            ),
+            ), 
             
             // Database logger
             'logger.database' => fn(\DI\Container $c) => new DatabaseLogger(

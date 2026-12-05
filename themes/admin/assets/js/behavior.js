@@ -21,7 +21,8 @@ import { Autocomplete } from "./autocomplete.js";
 import "../tagify-4.36.0/dist/tagify.js";
 import "../flatpickr/flatpickr.min.js";
 import { initFileInputs } from "./upload.js";
-import "./admin.js"
+import "./admin.js";
+import {MediaImageLibrary} from "./media.js";
 
 class Behaviour {
   /**
@@ -138,7 +139,7 @@ class Behaviour {
         this.initCkEditor(element)
           .then((editor) => {
             window.editor = editor;
-            window.editors[element.id] = editor;
+            window.editors[element?.id] = editor;
           })
           .catch((error) => {
             console.error(error);
@@ -213,6 +214,9 @@ class Behaviour {
         : {};
       flatpickr(element, config);
     });
+
+    // Initialize image library
+    this.mediaLibrary = new MediaImageLibrary(this.context);
 
     // Init file input fields
     initFileInputs();

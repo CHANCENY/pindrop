@@ -27,11 +27,11 @@ class EnvServiceProvider
      */
     private static ?self $instance = null;
 
-    public function __construct()
+    public function __construct(array $env = [])
     {
         if (self::$instance === null) {
             // First instantiation — do the real work.
-            $this->loadEnvFile();
+            $this->loadEnvFile($env);
             $this->resolveEnvVars();
             $this->populateGlobalEnv();
             self::$instance = $this;
@@ -46,10 +46,10 @@ class EnvServiceProvider
      * Get the shared singleton instance.
      * Prefer this over new EnvServiceProvider() in new code.
      */
-    public static function getInstance(): self
+    public static function getInstance(array $env = []): self
     {
         if (self::$instance === null) {
-            new self();
+            new self($env);
         }
         return self::$instance;
     }
@@ -62,34 +62,37 @@ class EnvServiceProvider
     {
         self::$instance = null;
     }
-    
+
     /**
      * Load and parse .env file
      */
-    private function loadEnvFile(): void
+    private function loadEnvFile(array $env = []): void
     {
         $envFile = dirname(__DIR__, 2) . '/.env';
-        
-        if (!file_exists($envFile)) {
+
+        if (file_exists($envFile)) {
+
+            $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+
+            foreach ($lines as $line) {
+                // Skip comments
+                if (str_starts_with($line, '#')) {
+                    continue;
+                }
+
+                // Parse KEY=VALUE format
+                if (strpos($line, '=') !== false) {
+                    [$key, $value] = explode('=', $line, 2);
+                    $this->envVars[trim($key)] = trim($value);
+                }
+            }
+
             return;
         }
-        
-        $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        
-        foreach ($lines as $line) {
-            // Skip comments
-            if (str_starts_with($line, '#')) {
-                continue;
-            }
-            
-            // Parse KEY=VALUE format
-            if (strpos($line, '=') !== false) {
-                [$key, $value] = explode('=', $line, 2);
-                $this->envVars[trim($key)] = trim($value);
-            }
-        }
+
+        $this->envVars = $env;
     }
-    
+
     /**
      * Resolve environment variables with dependency resolution
      */
@@ -98,15 +101,15 @@ class EnvServiceProvider
         $resolved = [];
         $maxIterations = 10; // Prevent infinite loops
         $iteration = 0;
-        
+
         while (!empty($this->envVars) && $iteration < $maxIterations) {
             $iteration++;
             $remaining = [];
             $hasChanges = false;
-            
+
             foreach ($this->envVars as $key => $value) {
                 $resolvedValue = $this->resolveValue($value, array_merge($resolved, $this->envVars));
-                
+
                 if ($resolvedValue !== $value) {
                     // Value was resolved, add to resolved
                     $resolved[$key] = $resolvedValue;
@@ -116,19 +119,19 @@ class EnvServiceProvider
                     $remaining[$key] = $value;
                 }
             }
-            
+
             $this->envVars = $remaining;
-            
+
             // If no changes in this iteration, break to prevent infinite loop
             if (!$hasChanges) {
                 break;
             }
         }
-        
+
         // Add any remaining unresolved vars
         $this->envVars = array_merge($this->envVars, $resolved);
     }
-    
+
     /**
      * Resolve a single value, replacing [VAR] with resolved values
      */
@@ -140,18 +143,20 @@ class EnvServiceProvider
                 if (isset($resolved[$varName])) {
                     $resolvedValue = $resolved[$varName];
                     // Remove quotes from the resolved value if they exist
-                    if ((str_starts_with($resolvedValue, '"') && str_ends_with($resolvedValue, '"')) ||
-                        (str_starts_with($resolvedValue, "'") && str_ends_with($resolvedValue, "'"))) {
+                    if (
+                        (str_starts_with($resolvedValue, '"') && str_ends_with($resolvedValue, '"')) ||
+                        (str_starts_with($resolvedValue, "'") && str_ends_with($resolvedValue, "'"))
+                    ) {
                         $resolvedValue = substr($resolvedValue, 1, -1);
                     }
                     $value = str_replace("[$varName]", $resolvedValue, $value);
                 }
             }
         }
-        
+
         return trim($value, '"');
     }
-    
+
     /**
      * Populate $_ENV superglobal with resolved values
      */
@@ -162,28 +167,29 @@ class EnvServiceProvider
             putenv("$key=$value");
         }
     }
-    
+
     /**
      * Configure DI container with environment definitions
      */
     public function configureContainer(ContainerBuilder $builder): void
     {
         $definitions = [];
-        
+
         foreach ($this->envVars as $key => $value) {
             $definitions[$key] = $value;
         }
-        
+
         // Add common environment-related services
         $definitions['env.root'] = fn() => $_ENV['ROOT'] ?? null;
         $definitions['env.plugin_root'] = fn() => $_ENV['PLUGIN_ROOT'] ?? null;
         $definitions['env.all'] = fn() => $_ENV;
         $definitions['env.services'] = \DI\value($this); // pre-built instance, \DIalue() bypasses compilation
-        $definitions['container']    = function(Container $c){ return $c; };
+        $definitions['container'] = function (Container $c) {
+            return $c; };
 
         $builder->addDefinitions($definitions);
     }
-    
+
     /**
      * Get resolved environment variable
      */
@@ -191,7 +197,7 @@ class EnvServiceProvider
     {
         return $this->envVars[$key] ?? $default;
     }
-    
+
     /**
      * Get all resolved environment variables
      */

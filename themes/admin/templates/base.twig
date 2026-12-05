@@ -9,15 +9,6 @@
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
   <!-- Optional: Add PNG for sharper display on high-res screens -->
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-    
-    <!-- Isolated Admin CSS -->
-    <link rel="stylesheet" href="/themes/admin/assets/fontawesome-free-7.1.0-web/css/all.min.css">
-    <link rel="stylesheet" href="/themes/admin/assets/css/admin.css">
-    <link rel="stylesheet" href="/themes/admin/assets/ckeditor5/ckeditor5.css">
-    <link rel="stylesheet" href="/themes/admin/assets/flatpickr/flatpickr.min.css">
-    <link rel="stylesheet" href="/themes/admin/assets/css/autocomplete.css">
-    <link rel="stylesheet" href="/themes/admin/assets/tagify-4.36.0/dist/tagify.css">
-    <script src="/themes/admin/assets/jquery-4.0.0.min.js"></script>
     {{ asset_handler.renderCss() }}
     {% block head %}{% endblock %}
 </head>
@@ -122,16 +113,7 @@
             </main>
         </div>
     </div>
-
-    <!-- Isolated Admin JavaScript -->
-    <script src="/themes/admin/assets/fontawesome-free-7.1.0-web/js/all.min.js"></script>
     {{ asset_handler.renderJs() }}
-    {% if languages_Support is not empty %}
-        <script src="/modules/languages/assets/js/lang-switcher.js"></script>
-        <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
-    {% endif %}
-    {% block scripts %}{% endblock %}
-    <script type="module" src="/themes/admin/assets/js/behavior.js"></script>
 </body>
 </html>
 

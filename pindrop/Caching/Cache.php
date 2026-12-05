@@ -140,7 +140,6 @@ class Cache
     public function isValid(string $tag_name) {
         return $this->databaseService->table("system_caching_contexts")
         ->where("max_age" ,'<', time())
-        ->orWhere('max_age', '=', -1)
         ->where('tag_name', '=', $this->createCacheableTag($tag_name))
         ->exists();
     }

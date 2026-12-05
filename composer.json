@@ -11,7 +11,8 @@
             "Simp\\Pindrop\\Controllers\\": "controllers/",
             "Simp\\Pindrop\\Helpers\\": "helpers/",
             "Simp\\Pindrop\\Exceptions\\": "exceptions/",
-            "Simp\\Pindrop\\Plugins\\": "plugins/"
+            "Simp\\Pindrop\\Plugins\\": "plugins/",
+            "Simp\\Core\\": "core/"
         }
     },
     "authors": [
@@ -44,7 +45,14 @@
         "symfony/mime": "^8.0",
         "symfony/var-dumper": "^8.0",
         "symfony/yaml": "^7.2",
-        "twig/twig": "^3.0"
+        "twig/twig": "^3.0",
+        "simp/multiform": "^1.0",
+        "simp/price": "^1.0",
+        "simp/adjustment": "^1.0",
+        "chillerlan/php-qrcode": "^6.0",
+        "picqer/php-barcode-generator": "^3.3",
+        "fakerphp/faker": "^1.24",
+        "wikimedia/composer-merge-plugin": "^2.1"
     },
     "scripts": {
         "post-install-cmd": [
@@ -58,5 +66,19 @@
     "prefer-stable": true,
     "require-dev": {
         "psy/psysh": "^0.12.24"
+    },
+     "extra": {
+        "merge-plugin": {
+            "include": [
+                "modules/*/composer.json"
+            ],
+            "recurse": true,
+            "merge-dev": true
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "wikimedia/composer-merge-plugin": true
+        }
     }
 }

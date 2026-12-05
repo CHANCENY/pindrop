@@ -404,12 +404,7 @@ class File
      */
     public function getPublicUrl(): string
     {
-        // Use the database function if available
-        try {
-            return $this->uri;
-        } catch (\Exception $e) {
-           return \getAppContainer()->get('filesystem')->getPublicUrl($this->uri);
-        }
+        return \getAppContainer()->get('filesystem')->getPublicUrl($this->uri);
     }
 
     /**
@@ -658,5 +653,27 @@ class File
     {
         $this->status = self::STATUS_TEMPORARY;
         return $this->save();
+    }
+
+    public function fetchFiles(int $limit = 10, int $page = 1, string $search = ''): array
+    {
+        $query = $this->database->table('file_managed')->whereNull('deleted_at');
+
+        if (!empty($search)) {
+            $query->where('filename', 'LIKE', '%' . $search . '%');
+        }
+
+        $offset = ($page - 1) * $limit;
+        $filesData = $query->orderBy('created_at', 'desc')->limit($limit)->offset($offset)->get();
+
+        return array_map(function ($fileData) {
+            return new self($fileData, $this->database, $this->logger);
+        }, $filesData);
+    }
+
+    public static function getFiles(int $limit = 10, int $page = 1, string $search = '', ?DatabaseService $database = null): array
+    {
+        $instance = new self([], $database);
+        return $instance->fetchFiles($limit, $page, $search);
     }
 }

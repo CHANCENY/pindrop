@@ -617,6 +617,9 @@
     if (!fileInputs.length) return;
 
     fileInputs.forEach((input) => {
+
+      if (input.dataset.type === 'media') return;
+      
       const parent = input.parentElement;
       if (!parent) return;
 

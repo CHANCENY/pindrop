@@ -437,7 +437,6 @@ class RouteProvider
 
         // Only process HTML responses
         $content = $response->getContent();
-
         if (!str_starts_with($content, "<!DOCTYPE html>")) {
             return $response;
         }

@@ -42,7 +42,7 @@ class Database
         ], $config);
 
         if (empty($this->config['database']) || empty($this->config['username']) || empty($this->config['password'])) {
-            die("Database configuration is missing.");
+            throw new \Exception("Database configuration is missing",999);
         }
     }
     

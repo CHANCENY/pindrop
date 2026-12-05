@@ -12,6 +12,7 @@ use Simp\Pindrop\Routing\RouteProvider;
 use Simp\Pindrop\Services\ServiceProvider;
 use Simp\Pindrop\Routing\RouteManager;
 use Simp\Pindrop\Routing\PluginRoutes;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Whoops\Handler\PrettyPageHandler;
 use Whoops\Handler\JsonResponseHandler;
 use Whoops\Run;
@@ -138,9 +139,17 @@ $serviceProvider = new ServiceProvider();
 // Start DI container and load all services
 $container = $serviceProvider->buildContainer();
 
+// Here its likely we will get database missing if not manually configured in .env
 // Load plugin services into container
-$pluginManager = $container->get('plugin.manager');
+try{
+    $pluginManager = $container->get('plugin.manager');
 $container->get('plugin.services.register');
+}catch(\Throwable $e) {
+    if ($e->getCode() === 999) {
+        $redirect = new RedirectResponse("/core/install.php");
+        $redirect->send();
+    }
+}
 
 // ── Sync PluginTableRegistry from PluginManager into DatabaseService ─────────
 // PluginManager creates and populates its own PluginTableRegistry during
@@ -284,3 +293,5 @@ function app(string $service)
 function buildControllerResponse($controller, $method, $request, $route_name, $options) {
     return call_user_func_array([$controller, $method], [$request, $route_name, $options]);
 }
+
+
