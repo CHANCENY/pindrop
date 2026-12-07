@@ -137,6 +137,8 @@ class EnvServiceProvider
      */
     private function resolveValue(string $value, array $resolved): string
     {
+        $value = $this->decodeEnvValue($value);
+
         // Find all [VAR] patterns
         if (preg_match_all('/\[([A-Z_]+)\]/', $value, $matches)) {
             foreach ($matches[1] as $varName) {
@@ -154,7 +156,31 @@ class EnvServiceProvider
             }
         }
 
-        return trim($value, '"');
+        return $value;
+    }
+
+    /**
+     * Decode the quoted values written to the project environment file.
+     */
+    private function decodeEnvValue(string $value): string
+    {
+        if (strlen($value) < 2) {
+            return $value;
+        }
+
+        $quote = $value[0];
+        if (($quote !== '"' && $quote !== "'") || $value[strlen($value) - 1] !== $quote) {
+            return $value;
+        }
+
+        if ($quote === '"') {
+            $decoded = json_decode($value, true);
+            if (is_string($decoded)) {
+                return $decoded;
+            }
+        }
+
+        return substr($value, 1, -1);
     }
 
     /**

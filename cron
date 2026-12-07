@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 
 #
@@ -36,10 +35,6 @@ case "${1:-}" in
         ;;
     --help|-h)
         echo "Usage: ./cron [--dev]"
-        echo ""
-        echo "Options:"
-        echo "  --dev    Run development cron."
-        echo "  --help   Display this help message."
         exit 0
         ;;
     *)
@@ -65,7 +60,7 @@ fi
 run_local() {
     echo "Running Pindrop cron locally..."
 
-    php ./pindro "$CRON_COMMAND"
+    ./pindro "$CRON_COMMAND"
 
     return $?
 }

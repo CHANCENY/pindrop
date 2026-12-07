@@ -29,7 +29,11 @@ class WhoopsServiceProvider
         $containerBuilder->addDefinitions([
             'whoops' => function (Container $container) {
                 $environment = getenv('APP_ENV') ?: 'development';
-                $debug =(bool) getenv('DEBUG') ?: 'true';
+                $debugValue = getenv('DEBUG');
+                $debug = filter_var(
+                    $debugValue === false || $debugValue === '' ? 'true' : $debugValue,
+                    FILTER_VALIDATE_BOOLEAN
+                );
                 
                 if ($environment === 'production' || $debug !== true) {
                     return null; // Don't register Whoops in production

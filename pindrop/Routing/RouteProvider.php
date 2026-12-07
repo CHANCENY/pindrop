@@ -269,8 +269,11 @@ class RouteProvider
                 \appEvents()->invokeEvents(Events::RESPONSE_SENT, ['response' => &$response]);
             } else {
                 $environment = getenv('APP_ENV') ?: 'development';
-                $debug = getenv('DEBUG') ?: 'true';
-                $debug = (bool) $debug;
+                $debugValue = getenv('DEBUG');
+                $debug = filter_var(
+                    $debugValue === false || $debugValue === '' ? 'true' : $debugValue,
+                    FILTER_VALIDATE_BOOLEAN
+                );
 
                 if ($environment !== 'production' && $debug === true) {
                     $whoops = \getAppContainer()->get('whoops');
