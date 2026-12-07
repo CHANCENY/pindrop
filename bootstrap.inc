@@ -9,6 +9,7 @@ use DI\NotFoundException;
 use Simp\Pindrop\Entity\User\CurrentUser;
 use Simp\Pindrop\Events\EventsManager;
 use Simp\Pindrop\Routing\RouteProvider;
+use Simp\Pindrop\Security\GlobalSecurityManager;
 use Simp\Pindrop\Services\ServiceProvider;
 use Simp\Pindrop\Routing\RouteManager;
 use Simp\Pindrop\Routing\PluginRoutes;
@@ -17,6 +18,11 @@ use Whoops\Handler\PrettyPageHandler;
 use Whoops\Handler\JsonResponseHandler;
 use Whoops\Run;
 use Simp\Pindrop\FileSystem\FileSystemService;
+
+
+// Global security check before anything start
+$globalSecurityManager = new GlobalSecurityManager();
+$globalSecurityManager->executeSecurityCheckRules();
 
 // ---------------------------------------------------------------------------
 // Session scaling — database-backed sessions
