@@ -32,18 +32,12 @@ class TwigEngine
 {
     private Environment $twig;
     private FilesystemLoader $loader;
-    private ThemeManager $themeManager;
-    private EnvServiceProvider $envProvider;
-    private ?Container $container;
     
     public function __construct(
-        ThemeManager $themeManager,
-        EnvServiceProvider $envProvider,
-        ?Container $container = null
+        private readonly ThemeManager $themeManager,
+        private readonly EnvServiceProvider $envProvider,
+        private readonly ?Container $container = null
     ) {
-        $this->themeManager = $themeManager;
-        $this->envProvider = $envProvider;
-        $this->container = $container;
         $this->initializeTwig();
     }
     
@@ -160,14 +154,14 @@ class TwigEngine
     private function addGlobalFunctions(): void
     {
         // Theme functions
-        $this->twig->addFunction(new \Twig\TwigFunction('theme_asset', [$this, 'getThemeAsset']));
-        $this->twig->addFunction(new \Twig\TwigFunction('theme_url', [$this, 'getThemeUrl']));
-        $this->twig->addFunction(new \Twig\TwigFunction('theme_config', [$this, 'getThemeConfig']));
-        $this->twig->addFunction(new \Twig\TwigFunction('current_theme', [$this, 'getCurrentTheme']));
+        $this->twig->addFunction(new \Twig\TwigFunction('theme_asset', $this->getThemeAsset(...)));
+        $this->twig->addFunction(new \Twig\TwigFunction('theme_url', $this->getThemeUrl(...)));
+        $this->twig->addFunction(new \Twig\TwigFunction('theme_config', $this->getThemeConfig(...)));
+        $this->twig->addFunction(new \Twig\TwigFunction('current_theme', $this->getCurrentTheme(...)));
         
         // Environment functions
-        $this->twig->addFunction(new \Twig\TwigFunction('env', [$this->envProvider, 'get']));
-        $this->twig->addFunction(new \Twig\TwigFunction('base_path', [$this, 'getBasePath']));
+        $this->twig->addFunction(new \Twig\TwigFunction('env', $this->envProvider->get(...)));
+        $this->twig->addFunction(new \Twig\TwigFunction('base_path', $this->getBasePath(...)));
         
         // Global variables
         $this->twig->addGlobal('app_name', $this->envProvider->get('APP_NAME', 'Pindrop CMS'));
@@ -178,12 +172,8 @@ class TwigEngine
         $this->twig->addGlobal('sidebar_off', (bool) $this->envProvider->get('SIDEBAR_OFF', false));
         $this->twig->addGlobal('__csrf_token',Url::generateToken( Request::createFromGlobals(), $_ENV['CSRF_TOKEN_SECRET']));
 
-        $this->twig->addFunction(new TwigFunction("supportLanguages", function (){
-            return $this->supportLanguage();
-        }));
-        $this->twig->addFunction(new TwigFunction("language", function (){
-            return $this->defaultLanguage();
-        }));
+        $this->twig->addFunction(new TwigFunction("supportLanguages", fn() => $this->supportLanguage()));
+        $this->twig->addFunction(new TwigFunction("language", fn() => $this->defaultLanguage()));
         
         // Add menus if container is available
         if ($this->container && $this->container->has('menu.renderer')) {
@@ -195,19 +185,14 @@ class TwigEngine
                 $this->twig->addGlobal('menus', $menus);
                 
                 // Add menu functions
-                $this->twig->addFunction(new \Twig\TwigFunction('menu_group', function(string $group) use ($menuRenderer) {
-                    return $menuRenderer->renderGroup($group);
-                }));
+                $this->twig->addFunction(new \Twig\TwigFunction('menu_group', fn(string $group) => $menuRenderer->renderGroup($group)));
                 
-                $this->twig->addFunction(new \Twig\TwigFunction('menu_data', function(?string $userRole = null) use ($menuRenderer) {
-                    return $menuRenderer->getMenuData($userRole);
-                }));
+                $this->twig->addFunction(new \Twig\TwigFunction('menu_data', fn(?string $userRole = null) => $menuRenderer->getMenuData($userRole)));
                 
                 $this->twig->addFunction(new \Twig\TwigFunction('menu_url', function(array $menu) use ($menuRenderer) {
                     // Use reflection to access private method
                     $reflection = new \ReflectionClass($menuRenderer);
                     $method = $reflection->getMethod('generateUrl');
-                    $method->setAccessible(true);
                     return $method->invoke($menuRenderer, $menu);
                 }));
                 $this->addFunction(new \Twig\TwigFunction('url', function(?string $id, array $options = []){
@@ -231,12 +216,8 @@ class TwigEngine
                     if (empty($value)) return [];
                     return json_decode($value, true);
                 }));
-                $this->twig->addFilter(new TwigFilter('min', function ($value){
-                    return min($value);
-                }));
-                $this->twig->addFilter(new TwigFilter('max', function ($value){
-                    return max($value);
-                }));
+                $this->twig->addFilter(new TwigFilter('min', fn($value) => min($value)));
+                $this->twig->addFilter(new TwigFilter('max', fn($value) => max($value)));
 
                 $this->twig->addFilter(new TwigFilter('auto_complete_order_item', function (array $item){
                     $orderAutoComplete = $this->container->get(AutocompleteOrderNumber::class);
@@ -244,12 +225,8 @@ class TwigEngine
                     return $orderAutoComplete->generateAutoCompleteString($item, $this->container);
                 }));
 
-                $this->twig->addFunction(new TwigFunction('base64encode', function ($value){
-                    return \base64_encode($value);
-                }));
-                $this->twig->addFunction(new TwigFunction('base64decode', function ($value){
-                    return \base64_decode($value);
-                }));
+                $this->twig->addFunction(new TwigFunction('base64encode', fn($value) => \base64_encode($value)));
+                $this->twig->addFunction(new TwigFunction('base64decode', fn($value) => \base64_decode($value)));
 
                 $this->twig->addFunction(new TwigFunction("_config", function ($plugin, $yml_filename){
                     if (empty($plugin) || empty($yml_filename)) return '';
@@ -257,13 +234,9 @@ class TwigEngine
                     return $this->container->get('plugin.manager')->getPluginYamlContent($plugin, $yml_filename);
                 }));
 
-                $this->twig->addFunction(new TwigFunction("_get_session", function ($key){
-                    return $_SESSION[$key] ?? null;
-                }));
+                $this->twig->addFunction(new TwigFunction("_get_session", fn($key) => $_SESSION[$key] ?? null));
 
-                $this->twig->addFunction(new TwigFunction("get_messages", function (){
-                    return Message::send();
-                }));
+                $this->twig->addFunction(new TwigFunction("get_messages", fn() => Message::send()));
 
                 $this->twig->addFunction(new TwigFunction("is_route", function (string $route_name){
                     if (!empty($GLOBALS['_SERVER']['ROUTE_ATTRIBUTES']['route_name'])) {
@@ -273,11 +246,9 @@ class TwigEngine
                     return false;
                 }));
 
-                $this->twig->addFunction(new TwigFunction('backtrace',function(){
-                    return debug_backtrace();
-                }));
+                $this->twig->addFunction(new TwigFunction('backtrace',fn() => debug_backtrace()));
 
-            } catch (\Exception $e) {
+            } catch (\Exception) {
                 // Menu service not available, skip
             }
         }
@@ -451,7 +422,7 @@ class TwigEngine
         try {
             $config = \Symfony\Component\Yaml\Yaml::parseFile($configFile);
             return $key ? ($config[$key] ?? null) : $config;
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             return null;
         }
     }

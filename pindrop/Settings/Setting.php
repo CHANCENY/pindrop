@@ -4,12 +4,8 @@ namespace Simp\Pindrop\Settings;
 
 class Setting
 {
-    protected string $key;
-    protected array $value;
-
-    public function __construct(string $key, array $value) {
-        $this->key = $key;
-        $this->value = $value;
+    public function __construct(protected string $key, protected array $value)
+    {
     }
     public function getKey(): string {
         return $this->key;

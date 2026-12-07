@@ -58,7 +58,7 @@ function param(string $name)
     // if params is not set like eg url=https://example.com/file.txt, then try to look by
     // finding value that comes after eg -$name but not after another -name
     foreach ($params as $i => $param) {
-        if ($param === "-$name" && isset($params[$i + 1]) && strpos($params[$i + 1], '-') !== 0) {
+        if ($param === "-$name" && isset($params[$i + 1]) && !str_starts_with($params[$i + 1], '-')) {
             return $params[$i + 1];
         }
     }
@@ -66,7 +66,7 @@ function param(string $name)
     // if params is not set like eg url=https://example.com/file.txt, then try to look by
     // finding value that comes after eg --$name but not after another --name
     foreach ($params as $i => $param) {
-        if ($param === "--$name" && isset($params[$i + 1]) && strpos($params[$i + 1], '--') !== 0) {
+        if ($param === "--$name" && isset($params[$i + 1]) && !str_starts_with($params[$i + 1], '--')) {
             return $params[$i + 1];
         }
     }

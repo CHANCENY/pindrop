@@ -16,23 +16,18 @@ use Symfony\Component\Yaml\Yaml;
  */
 class ThemeManager
 {
-    private EnvServiceProvider $envProvider;
-    private string $themesDir;
+    private readonly string $themesDir;
     private array $themes = [];
     private array $themeConfigs = [];
     private ?string $manifestCacheFile = null;
     private bool    $cacheEnabled      = false;
-    private Cache $cache;
     
     public function __construct(
-        EnvServiceProvider $envProvider,
-        Cache $cache,
+        private readonly EnvServiceProvider $envProvider,
+        private readonly Cache $cache,
         ?string $themesDir = null
     ) {
-        $this->envProvider = $envProvider;
-        $this->themesDir = $themesDir ?? $envProvider->get('THEMES_DIR', __DIR__ . '/../../themes');
-        
-        $this->cache = $cache;
+        $this->themesDir = $themesDir ?? $this->envProvider->get('THEMES_DIR', __DIR__ . '/../../themes');
 
         $env = getenv('APP_ENV') ?: 'development';
         if ($env === 'production') {
@@ -147,7 +142,7 @@ class ThemeManager
                 'assets_path' => $path . '/assets'
             ];
 
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             // Skip invalid themes
         }
     }

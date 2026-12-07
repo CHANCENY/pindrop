@@ -169,7 +169,7 @@ class Cache
     public function delete(array|string $tags) {
         $queryBuilder = $this->databaseService->table('system_caching_contexts');
 
-        $tags = is_string($tags) ?  [$this->createCacheableTag($tags)] : array_map([$this,'createCacheableTag'],$tags);
+        $tags = is_string($tags) ?  [$this->createCacheableTag($tags)] : array_map($this->createCacheableTag(...),$tags);
 
         $queryBuilder->whereIn('tag_name', $tags);
 

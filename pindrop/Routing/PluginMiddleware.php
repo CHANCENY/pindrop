@@ -15,14 +15,10 @@ use Simp\Pindrop\Plugin\PluginManager;
  */
 class PluginMiddleware
 {
-    private PluginManager $pluginManager;
-    private ?Container $container;
     private array $middlewareInstances = [];
 
-    public function __construct(PluginManager $pluginManager, ?Container $container = null)
+    public function __construct(private readonly PluginManager $pluginManager, private readonly ?Container $container = null)
     {
-        $this->pluginManager = $pluginManager;
-        $this->container = $container;
     }
 
     /**

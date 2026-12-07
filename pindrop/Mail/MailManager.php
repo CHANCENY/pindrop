@@ -27,23 +27,19 @@ use Simp\Pindrop\Services\EnvServiceProvider;
 class MailManager
 {
     private PHPMailer $mailer;
-    private ?LoggerInterface $logger;
-    private EnvServiceProvider $envProvider;
-    private ?LocalMailServer $localMailServer;
+    private readonly EnvServiceProvider $envProvider;
     private array $config;
     private bool $connected = false;
     private string $lastError = '';
 
     public function __construct(
         array $config = [],
-        ?LoggerInterface $logger = null,
+        private ?LoggerInterface $logger = null,
         ?EnvServiceProvider $envProvider = null,
         ?ContainerInterface $container = null,
-        ?LocalMailServer $localMailServer = null
+        private ?LocalMailServer $localMailServer = null
     ) {
-        $this->logger = $logger;
         $this->envProvider = $envProvider ?? EnvServiceProvider::getInstance();
-        $this->localMailServer = $localMailServer;
         $this->config = array_merge($this->getDefaultConfig(), $config);
 
         // If a container is provided, get missing services from it

@@ -14,8 +14,10 @@ use Simp\StreamWrapper\Stream\StreamWrapper;
  */
 class ConfigurableStreamWrapper extends StreamWrapper
 {
+    #[\Override]
     protected string $stream_name;
 
+    #[\Override]
     protected string $base_path;
 
     public function __construct()

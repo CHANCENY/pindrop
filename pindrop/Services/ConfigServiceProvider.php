@@ -9,11 +9,8 @@ use Simp\Pindrop\Settings\Settings;
 
 class ConfigServiceProvider
 {
-    private EnvServiceProvider $envProvider;
-    
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
     
     /**
@@ -43,11 +40,8 @@ class ConfigServiceProvider
 
 class ConfigService
 {
-    private EnvServiceProvider $envProvider;
-    
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
     
     public function get(string $key, mixed $default = null): mixed

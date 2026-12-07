@@ -15,11 +15,8 @@ use Simp\Pindrop\Services\EnvServiceProvider;
  */
 class SchemaServiceProvider
 {
-    private EnvServiceProvider $envProvider;
-    
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
     
     /**
@@ -32,10 +29,10 @@ class SchemaServiceProvider
             'schema.config' => \DI\factory([self::class, 'buildSchemaConfig']),
             
             // Schema handler
-            'schema.handler' => function(\DI\Container $c) { return new SchemaHandler($c->get('database.service')->getDatabase(), $c->get('logger'), $c->get('schema.config')['schema_path']); },
+            'schema.handler' => fn(\DI\Container $c) => new SchemaHandler($c->get('database.service')->getDatabase(), $c->get('logger'), $c->get('schema.config')['schema_path']),
             
             // Aliases for convenience
-            SchemaHandler::class => function(\DI\Container $c) { return $c->get('schema.handler'); },
+            SchemaHandler::class => fn(\DI\Container $c) => $c->get('schema.handler'),
         ];
         
         $builder->addDefinitions($definitions);

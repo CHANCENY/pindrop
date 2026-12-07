@@ -17,11 +17,8 @@ use Whoops\Run;
  */
 class WhoopsServiceProvider
 {
-    private EnvServiceProvider $envProvider;
-
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
 
     public function configureContainer(ContainerBuilder $containerBuilder): void

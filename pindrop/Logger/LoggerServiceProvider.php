@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Simp\Pindrop\Logger;
 
 use DI\ContainerBuilder;
-use Simp\Pindrop\Services\EnvServiceProvider;
+use Simp\Pindrop\Database\Database;
 use Simp\Pindrop\Database\DatabaseService;
+use Simp\Pindrop\Services\EnvServiceProvider;
 
 /**
  * Logger Service Provider
@@ -16,11 +17,8 @@ use Simp\Pindrop\Database\DatabaseService;
  */
 class LoggerServiceProvider
 {
-    private EnvServiceProvider $envProvider;
-    
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
     
     /**
@@ -46,7 +44,9 @@ class LoggerServiceProvider
             
             // Database logger
             'logger.database' => fn(\DI\Container $c) => new DatabaseLogger(
-                $c->get('database.service')->getDatabase(),
+                // Keep logger construction independent from DatabaseService,
+                // which itself receives the configured LoggerInterface.
+                new Database($c->get('database.config')),
                 $c->get('logger.config')['channel'],
                 $c->get('logger.config')['request_id'],
                 $c->get('logger.config')['user_id'],
@@ -175,17 +175,11 @@ class LoggerServiceProvider
         }
         
         // Create logger based on driver
-        switch (strtolower($config['driver'])) {
-            case 'file':
-                return $container->get('logger.file');
-                
-            case 'database':
-                return $container->get('logger.database');
-                
-            case 'null':
-            default:
-                return $container->get('logger.null');
-        }
+        return match (strtolower($config['driver'])) {
+            'file' => $container->get('logger.file'),
+            'database' => $container->get('logger.database'),
+            default => $container->get('logger.null'),
+        };
     }
     
     /**

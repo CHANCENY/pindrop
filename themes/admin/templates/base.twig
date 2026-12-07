@@ -1,5 +1,6 @@
 {% set defaultLanguage = language() %}
 {% set languages_Support = supportLanguages() %}
+{% set logDriver = env('LOG_DRIVER')|default('null')|lower %}
 <!DOCTYPE html>
 <html lang="{{ defaultLanguage }}" translate="yes">
 <head>
@@ -51,14 +52,16 @@
                     <ul class="admin-nav-list">
                         {% if menus.admin is defined %}
                             {% for menu in menus.admin %}
-                                <li class="admin-nav-item" data-weight="{{ menu.attributes.weight|default(999) }}">
-                                    <a href="{{ menu_url(menu) }}" class="admin-nav-link {% if app.request.path_info starts with menu_url(menu) %}active{% endif %}">
-                                        {% if menu.attributes.class is defined and menu.attributes.class %}
-                                            <i class="{{ menu.attributes.class }}"></i>
-                                        {% endif %}
-                                        {{ menu.title }}
-                                    </a>
-                                </li>
+                                {% if menu.id != 'logs' or logDriver in ['file', 'database'] %}
+                                    <li class="admin-nav-item" data-weight="{{ menu.attributes.weight|default(999) }}">
+                                        <a href="{{ menu_url(menu) }}" class="admin-nav-link {% if app.request.path_info starts with menu_url(menu) %}active{% endif %}">
+                                            {% if menu.attributes.class is defined and menu.attributes.class %}
+                                                <i class="{{ menu.attributes.class }}"></i>
+                                            {% endif %}
+                                            {{ menu.title }}
+                                        </a>
+                                    </li>
+                                {% endif %}
                             {% endfor %}
                         {% else %}
                             <!-- Fallback menu if no menus are registered -->

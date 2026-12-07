@@ -208,7 +208,7 @@ password_confirm = secret</code></pre>
 
 <p>
     The forgot-password flow creates a time-limited token via <code>UserVerification::createPasswordResetToken()</code>.
-    The reset link is <code>/user/reset-password/{token}</code>. After a successful reset all other active sessions
+    The reset link is <code>/user/reset-password/[token:string]</code>. After a successful reset all other active sessions
     for that user are revoked automatically.
 </p>
 
@@ -251,9 +251,17 @@ user.login:
 <h2>Session Storage</h2>
 
 <p>
-    Sessions are stored in the database using the <code>CurrentUser</code> entity, not PHP's default
-    file-based sessions. Each session row holds the user ID, session token, IP address, user agent,
-    creation time, and expiry time (default 24 hours).
+    During bootstrap, Pindrop attempts to register <code>DatabaseSessionHandler</code> before
+    <code>session_start()</code>. The handler stores PHP session payloads in the
+    <code>php_sessions</code> table, defined by <code>pindrop/Mysql/schema/php_sessions.sql</code>.
+    Session expiry follows <code>session.gc_maxlifetime</code> (PHP's default is 1440 seconds).
+    If the database handler cannot be initialized, PHP's configured default session handler remains
+    in use.
+</p>
+<p>
+    Authentication records are separate: the <code>CurrentUser</code> component manages the signed-in
+    user and its <code>user_session</code> records. Do not confuse those records with the serialized
+    PHP session rows in <code>php_sessions</code>.
 </p>
 
 <p>

@@ -30,24 +30,18 @@ use Simp\Pindrop\Logger\NullLogger;
 class DatabaseService
 {
     private Database $database;
-    private LoggerInterface $logger;
-    private ?Container $container;
-    private array $config;
+    private readonly LoggerInterface $logger;
     private ?DatabasePermissionGuard $guard;
-    private ?PluginTableRegistry $registry;
 
     public function __construct(
-        array $config,
+        private array $config,
         ?LoggerInterface $logger = null,
-        ?Container $container = null,
+        private readonly ?Container $container = null,
         ?DatabasePermissionGuard $guard = null,
-        ?PluginTableRegistry $registry = null
+        private ?PluginTableRegistry $registry = null
     ) {
-        $this->config    = $config;
         $this->logger    = $logger   ?? new NullLogger();
-        $this->container = $container;
         $this->guard     = $guard;
-        $this->registry  = $registry;
         $this->initializeDatabase();
     }
 

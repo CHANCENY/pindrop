@@ -12,11 +12,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 class UserServiceProvider
 {
-    private EnvServiceProvider $envProvider;
-    
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
     
     /**
@@ -44,97 +41,81 @@ class UserServiceProvider
                 CurrentUser::resolveAnonymous();
             },
             
-            CurrentUser::class => function(ContainerInterface $container) {
-                return $container->get('current_user');
-            },
+            CurrentUser::class => fn(ContainerInterface $container) => $container->get('current_user'),
             
             // User repository service
-            'user_repository' => function(ContainerInterface $container) {
-                return new class($container->get('database'), $container->get('logger')) {
-                    private $database;
-                    private $logger;
-                    
-                    public function __construct($database, $logger)
-                    {
-                        $this->database = $database;
-                        $this->logger = $logger;
-                    }
-                    
-                    public function findById(int $id): ?User
-                    {
-                        return User::loadById($id, $this->database);
-                    }
-                    
-                    public function findByEmail(string $email): ?User
-                    {
-                        return User::loadByEmail($email, $this->database);
-                    }
-                    
-                    public function findByUsername(string $username): ?User
-                    {
-                        return User::loadByUsername($username, $this->database);
-                    }
-                    
-                    public function create(array $data): User
-                    {
-                        $user = new User($data, $this->database);
-                        return $user;
-                    }
-                };
+            'user_repository' => fn(ContainerInterface $container) => new class($container->get('database'), $container->get('logger')) {
+                public function __construct(private $database, private $logger)
+                {
+                }
+                
+                public function findById(int $id): ?User
+                {
+                    return User::loadById($id, $this->database);
+                }
+                
+                public function findByEmail(string $email): ?User
+                {
+                    return User::loadByEmail($email, $this->database);
+                }
+                
+                public function findByUsername(string $username): ?User
+                {
+                    return User::loadByUsername($username, $this->database);
+                }
+                
+                public function create(array $data): User
+                {
+                    $user = new User($data, $this->database);
+                    return $user;
+                }
             },
             
             // Authentication service
-            'auth_service' => function(ContainerInterface $container) {
-                return new class($container->get('database'), $container->get('logger')) {
-                    private $database;
-                    private $logger;
+            'auth_service' => fn(ContainerInterface $container) => new class($container->get('database'), $container->get('logger')) {
+                public function __construct(private $database, private $logger)
+                {
+                }
+                
+                public function authenticate(string $email, string $password): ?User
+                {
+                    $user = User::loadByEmail($email, $this->database);
                     
-                    public function __construct($database, $logger)
-                    {
-                        $this->database = $database;
-                        $this->logger = $logger;
+                    if (!$user || !$user->verifyPassword($password)) {
+                        return null;
                     }
                     
-                    public function authenticate(string $email, string $password): ?User
-                    {
-                        $user = User::loadByEmail($email, $this->database);
-                        
-                        if (!$user || !$user->verifyPassword($password)) {
-                            return null;
-                        }
-                        
-                        // Check user status
-                        if ($user->getStatus() === User::STATUS_BANNED || 
-                            $user->getStatus() === User::STATUS_SUSPENDED) {
-                            return null;
-                        }
-                        
-                        return $user;
+                    // Check user status
+                    if ($user->getStatus() === User::STATUS_BANNED || 
+                        $user->getStatus() === User::STATUS_SUSPENDED) {
+                        return null;
                     }
                     
-                    public function createSession(User $user, string $sessionId, string $ipAddress, string $userAgent): ?CurrentUser
-                    {
-                        $session = new CurrentUser($this->database, $this->logger);
-                        $session->setUserId($user->getId());
-                        $session->setSessionId($sessionId);
-                        $session->setIpAddress($ipAddress);
-                        $session->setUserAgent($userAgent);
-                        $session->setExpiresAt((new \DateTime())->add(new \DateInterval('PT24H')));
-                        
-                        return $session->create() ? $session : null;
-                    }
+                    return $user;
+                }
+                
+                public function createSession(User $user, string $sessionId, string $ipAddress, string $userAgent): ?CurrentUser
+                {
+                    $session = new CurrentUser($this->database, $this->logger);
+                    $session->setUserId($user->getId());
+                    $session->setSessionId($sessionId);
+                    $session->setIpAddress($ipAddress);
+                    $session->setUserAgent($userAgent);
+                    $session->setExpiresAt(new \DateTime()->add(new \DateInterval('PT24H')));
                     
-                    public function revokeSession(string $sessionId): bool
-                    {
-                        $session = CurrentUser::findBySessionId($this->database, $this->logger, $sessionId);
-                        return $session ? $session->delete() : false;
-                    }
-                    
-                    public function revokeAllUserSessions(int $userId): int
-                    {
-                        return CurrentUser::revokeAllUserSessions($this->database, $this->logger, $userId);
-                    }
-                };
+                    return $session->create() ? $session : null;
+                }
+                
+                public function revokeSession(string $sessionId): bool
+                {
+                    $session = CurrentUser::findBySessionId($this->database, $this->logger, $sessionId);
+                    return $session ? $session->delete() : false;
+                }
+                
+                public function revokeAllUserSessions(int $userId): int
+                {
+                    return CurrentUser::revokeAllUserSessions($this->database, $this->logger, $userId);
+                }
             }
         ]);
     }

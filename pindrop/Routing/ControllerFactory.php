@@ -22,11 +22,8 @@ use RuntimeException;
  */
 class ControllerFactory
 {
-    private ?ContainerInterface $container;
-
-    public function __construct(?ContainerInterface $container = null)
+    public function __construct(private ?ContainerInterface $container = null)
     {
-        $this->container = $container;
     }
 
     /**
@@ -74,12 +71,12 @@ class ControllerFactory
     private function parseHandler(string $handler, string $defaultMethod): array
     {
         // Check for :: syntax (traditional PHP)
-        if (strpos($handler, '::') !== false) {
+        if (str_contains($handler, '::')) {
             return explode('::', $handler, 2);
         }
 
         // Check for @ syntax (Laravel-style)
-        if (strpos($handler, '@') !== false) {
+        if (str_contains($handler, '@')) {
             return explode('@', $handler, 2);
         }
 
@@ -119,7 +116,7 @@ class ControllerFactory
                         // Use container to resolve constructor parameters
                         return $this->container->make($controllerClass);
                     }
-                } catch (\Exception $e) {
+                } catch (\Exception) {
                     // Fall back to simple instantiation if autowiring fails
                 }
             }
@@ -168,12 +165,12 @@ class ControllerFactory
         }
 
         // Check for valid syntax patterns
-        if (strpos($handler, '::') !== false) {
+        if (str_contains($handler, '::')) {
             $parts = explode('::', $handler, 2);
             return count($parts) === 2 && !empty($parts[0]) && !empty($parts[1]);
         }
 
-        if (strpos($handler, '@') !== false) {
+        if (str_contains($handler, '@')) {
             $parts = explode('@', $handler, 2);
             return count($parts) === 2 && !empty($parts[0]) && !empty($parts[1]);
         }
@@ -191,11 +188,11 @@ class ControllerFactory
      */
     public function extractMethod(string $handler, string $defaultMethod = ''): string
     {
-        if (strpos($handler, '::') !== false) {
+        if (str_contains($handler, '::')) {
             return explode('::', $handler, 2)[1];
         }
 
-        if (strpos($handler, '@') !== false) {
+        if (str_contains($handler, '@')) {
             return explode('@', $handler, 2)[1];
         }
 
@@ -210,11 +207,11 @@ class ControllerFactory
      */
     public function extractClass(string $handler): string
     {
-        if (strpos($handler, '::') !== false) {
+        if (str_contains($handler, '::')) {
             return explode('::', $handler, 2)[0];
         }
 
-        if (strpos($handler, '@') !== false) {
+        if (str_contains($handler, '@')) {
             return explode('@', $handler, 2)[0];
         }
 

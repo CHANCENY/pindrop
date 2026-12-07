@@ -26,13 +26,9 @@ class UserVerification
     private ?string $userAgent = null;
     
     private ?User $user = null;
-    private DatabaseService $db;
-    private LoggerInterface $logger;
 
-    public function __construct(DatabaseService $db, LoggerInterface $logger)
+    public function __construct(private readonly DatabaseService $db, private readonly LoggerInterface $logger)
     {
-        $this->db = $db;
-        $this->logger = $logger;
     }
 
     // Getters and Setters
@@ -43,7 +39,7 @@ class UserVerification
 
     public static function currentRecentsCount(DatabaseService $database)
     {
-        return $database->table('user_session')->where('last_activity', '>', (new DateTime())->sub(new \DateInterval('P5D'))->format('Y-m-d H:i:s'))->count();
+        return $database->table('user_session')->where('last_activity', '>', new DateTime()->sub(new \DateInterval('P5D'))->format('Y-m-d H:i:s'))->count();
     }
 
     public function getUserId(): ?int
@@ -218,7 +214,7 @@ class UserVerification
 
             $data = [
                 'used' => 1,
-                'used_at' => (new DateTime())->format('Y-m-d H:i:s')
+                'used_at' => new DateTime()->format('Y-m-d H:i:s')
             ];
 
             $affected = $this->db->table('user_verification_tokens')->where('id', '=', $this->id)->update($data);
@@ -405,7 +401,7 @@ class UserVerification
         try {
             $logger->debug('Cleaning up expired verification tokens');
 
-            $affected = $db->table('user_verification_tokens')->where('expires_at', '<', (new DateTime())->format('Y-m-d H:i:s'))->delete();
+            $affected = $db->table('user_verification_tokens')->where('expires_at', '<', new DateTime()->format('Y-m-d H:i:s'))->delete();
 
             $logger->info('Expired verification tokens cleaned up', ['count' => $affected]);
             return $affected;
@@ -477,7 +473,7 @@ class UserVerification
             $verification->setTokenType(self::TOKEN_TYPE_EMAIL_VERIFICATION);
             $verification->setToken(self::generateToken());
             $verification->setEmail($email);
-            $verification->setExpiresAt((new DateTime())->add(new \DateInterval('PT24H'))); // 24 hours
+            $verification->setExpiresAt(new DateTime()->add(new \DateInterval('PT24H'))); // 24 hours
             $verification->setUsed(false);
             $verification->setIpAddress($ipAddress);
             $verification->setUserAgent($userAgent);
@@ -512,7 +508,7 @@ class UserVerification
             $verification->setTokenType(self::TOKEN_TYPE_PASSWORD_RESET);
             $verification->setToken(self::generateToken());
             $verification->setEmail($email);
-            $verification->setExpiresAt((new DateTime())->add(new \DateInterval('PT1H'))); // 1 hour
+            $verification->setExpiresAt(new DateTime()->add(new \DateInterval('PT1H'))); // 1 hour
             $verification->setUsed(false);
             $verification->setIpAddress($ipAddress);
             $verification->setUserAgent($userAgent);

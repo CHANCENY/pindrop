@@ -33,12 +33,15 @@ hr{border:none;border-top:1px solid var(--border);margin:44px 0;}
 
 <h2>Prerequisites</h2>
 <ul style="color:#374151;padding-left:20px;line-height:2.2;margin-bottom:14px;">
-  <li>PHP 8.1+ with extensions: <code>pdo</code>, <code>pdo_mysql</code>, <code>zip</code>, <code>dom</code>, <code>libxml</code></li>
+  <li>PHP <code>^8.5</code>, Composer 2.x, and the PHP extensions required by locked dependencies</li>
   <li>MySQL 5.7+ or MariaDB 10.3+</li>
   <li>Composer 2.x</li>
   <li>Apache with <code>mod_rewrite</code>, or Nginx with equivalent rewrites</li>
   <li>Git (for downloading plugins)</li>
 </ul>
+<p>Verify the extensions installed for the same PHP runtime used by the web server and CLI:</p>
+<pre><code>composer check-platform-reqs</code></pre>
+<div class="callout warning"><strong>HTTP extension</strong><p>The locked <code>simp/router</code> dependency declares <code>ext-http</code>. Enable that extension in your PHP runtime before relying on a successful platform check.</p></div>
 
 <h2>Steps</h2>
 
@@ -68,7 +71,7 @@ APP_ENV=development
 DEBUG=TRUE</code></pre>
 
 <ol class="steps" start="4">
-  <li><div class="step-num">4</div><div class="step-body"><strong>Optional: Lando setup</strong><p>If using Lando, edit the project name in <code>.lando.yml</code> then run <code>lando start</code></p></div></li>
+  <li><div class="step-num">4</div><div class="step-body"><strong>Optional: Lando setup</strong><p>If using Lando, review <code>.lando.yml</code>, make sure its PHP version matches the Composer requirement, then run <code>lando start</code>.</p></div></li>
   <li><div class="step-num">5</div><div class="step-body"><strong>Make CLI executable</strong></div></li>
 </ol>
 <pre><code>chmod +x pindro</code></pre>

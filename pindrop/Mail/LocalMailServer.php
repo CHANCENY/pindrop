@@ -23,8 +23,8 @@ use Simp\Pindrop\Database\QueryBuilder;
  */
 class LocalMailServer
 {
-    private const TABLE = 'local_mails';
-    private const CONTEXT = 'mail';
+    private const string TABLE = 'local_mails';
+    private const string CONTEXT = 'mail';
 
     private bool $tableReady = false;
     private string $lastError = '';
@@ -77,7 +77,7 @@ class LocalMailServer
                 ->offset(max(0, $offset))
                 ->get());
 
-            return array_map(fn(array $row): LocalMail => $this->hydrate($row), $rows);
+            return array_map($this->hydrate(...), $rows);
         } catch (\Throwable $e) {
             $this->lastError = $e->getMessage();
             return [];

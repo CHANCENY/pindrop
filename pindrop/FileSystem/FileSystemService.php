@@ -16,13 +16,11 @@ use Simp\StreamWrapper\WrapperRegister\WrapperRegister;
  */
 class FileSystemService
 {
-    private FileSystem $fileSystem;
-    private array $config;
+    private readonly FileSystem $fileSystem;
 
-    public function __construct(array $config = [], ?LoggerInterface $logger = null, ?ContainerInterface $container = null)
+    public function __construct(private readonly array $config = [], ?LoggerInterface $logger = null, ?ContainerInterface $container = null)
     {
-        $this->config = $config;
-        $this->fileSystem = new FileSystem($config, $logger);
+        $this->fileSystem = new FileSystem($this->config, $logger);
     }
 
     /**

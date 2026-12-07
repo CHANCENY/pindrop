@@ -24,9 +24,8 @@ use Symfony\Component\Yaml\Yaml;
  */
 class PluginManager
 {
-    private EnvServiceProvider $envProvider;
-    private string $pluginRoot;
-    private string $configRoot;
+    private readonly string $pluginRoot;
+    private readonly string $configRoot;
     private array $plugins = [];
     private array $enabledPlugins = [];
     private array $pluginConfigs = [];
@@ -53,19 +52,16 @@ class PluginManager
     // rediscoverPlugins() runs.  In development it is never written.
     private ?string $manifestCacheFile = null;
     private bool $cacheEnabled = false;
-    private Cache $cache;
 
     public function __construct(
-        EnvServiceProvider $envProvider,
-        Cache $cache,
+        private readonly EnvServiceProvider $envProvider,
+        private readonly Cache $cache,
         ?string $pluginRoot = null,
         ?string $configRoot = null
     ) {
-        $this->envProvider = $envProvider;
-        $this->pluginRoot = $pluginRoot ?? $envProvider->get('PLUGIN_ROOT', __DIR__ . '/../../modules');
-        $this->configRoot = $configRoot ?? $envProvider->get('CONFIG', __DIR__ . '/../../config/sync');
+        $this->pluginRoot = $pluginRoot ?? $this->envProvider->get('PLUGIN_ROOT', __DIR__ . '/../../modules');
+        $this->configRoot = $configRoot ?? $this->envProvider->get('CONFIG', __DIR__ . '/../../config/sync');
         $this->tableRegistry = new \Simp\Pindrop\Database\PluginTableRegistry();
-        $this->cache = $cache;
 
         // Enable manifest cache in production only.
         // In development YAML files are parsed fresh every request so changes
@@ -152,7 +148,7 @@ class PluginManager
         try {
             $reflection = new \ReflectionClass($className);
             return $reflection->isInstantiable();
-        } catch (\ReflectionException $e) {
+        } catch (\ReflectionException) {
             return false;
         }
     }
@@ -407,7 +403,7 @@ class PluginManager
 
 
 
-    function topologicalSortServices(array $modules): array
+    public function topologicalSortServices(array $modules): array
     {
         // Step 1: Build a flat map of ALL service IDs => config (read-only, for lookup)
         $allServices = [];
@@ -623,12 +619,10 @@ class PluginManager
                             error_log("[Pindrop] Plugin '$pluginId' attempted to redefine core role '$roleKey' — skipped.");
                             continue;
                         }
-                        if (!isset($this->pluginRoles[$roleKey])) {
-                            $this->pluginRoles[$roleKey] = array_merge(
-                                $roleDef,
-                                ['defined_by' => $pluginId]
-                            );
-                        }
+                        $this->pluginRoles[$roleKey] ??= array_merge(
+                            $roleDef,
+                            ['defined_by' => $pluginId]
+                        );
                     }
                 }
             }
@@ -642,14 +636,10 @@ class PluginManager
                     // A plugin cannot redefine or remove a core permission key;
                     // it can only add new keys to existing roles or define new roles.
                     foreach ($permissions as $role => $rolePerms) {
-                        if (!isset($this->pluginPermissions[$role])) {
-                            $this->pluginPermissions[$role] = [];
-                        }
+                        $this->pluginPermissions[$role] ??= [];
                         foreach ($rolePerms as $permKey => $permDef) {
                             // Core permissions take precedence — skip if already defined
-                            if (!isset($this->pluginPermissions[$role][$permKey])) {
-                                $this->pluginPermissions[$role][$permKey] = $permDef;
-                            }
+                            $this->pluginPermissions[$role][$permKey] ??= $permDef;
                         }
                     }
                 }
@@ -701,7 +691,7 @@ class PluginManager
      *     fqcn: ?string
      * }
      */
-    function getClassInfo(string $file): array
+    public function getClassInfo(string $file): array
     {
         if (!is_file($file)) {
             throw new InvalidArgumentException("File not found: {$file}");
@@ -1294,9 +1284,7 @@ class PluginManager
         // Merge plugin permissions — core takes precedence (already enforced
         // during loading, but we apply it again here for safety).
         foreach ($this->pluginPermissions[$role] ?? [] as $key => $def) {
-            if (!isset($merged[$key])) {
-                $merged[$key] = $def;
-            }
+            $merged[$key] ??= $def;
         }
 
         return $merged;
@@ -1321,13 +1309,9 @@ class PluginManager
         // Start with core, then layer in plugin additions
         $all = $corePermissions;
         foreach ($this->pluginPermissions as $role => $perms) {
-            if (!isset($all[$role])) {
-                $all[$role] = [];
-            }
+            $all[$role] ??= [];
             foreach ($perms as $key => $def) {
-                if (!isset($all[$role][$key])) {
-                    $all[$role][$key] = $def;
-                }
+                $all[$role][$key] ??= $def;
             }
         }
 

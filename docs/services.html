@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Services and Dependency Injection - Pindrop</title>
+    <link rel="stylesheet" href="content.css">
+</head>
+<body>
+<main class="doc-wrap">
+    <div class="doc-badge">Core Concepts</div>
+    <h1>Services and Dependency Injection</h1>
+    <p class="intro">Pindrop builds a PHP-DI container from framework service providers, then registers services from installed and enabled plugins.</p>
+
+    <h2>How the container is built</h2>
+    <p><code>ServiceProvider::buildContainer()</code> configures the environment, configuration, logging, database, file system, mail, schema, plugin, theme, Twig, routing, user, session, and cache providers. Bootstrap then makes the container available through <code>getAppContainer()</code> and <code>app()</code>.</p>
+
+    <h2>Common service IDs</h2>
+    <table>
+        <thead><tr><th>ID</th><th>Service</th></tr></thead>
+        <tbody>
+            <tr><td><code>database</code></td><td>Database service, including query-builder access.</td></tr>
+            <tr><td><code>logger</code></td><td>Configured logger.</td></tr>
+            <tr><td><code>filesystem</code></td><td>File system service.</td></tr>
+            <tr><td><code>mail.manager</code></td><td>Mail sending service.</td></tr>
+            <tr><td><code>plugin.manager</code></td><td>Plugin discovery, state, and metadata.</td></tr>
+            <tr><td><code>theme.manager</code></td><td>Theme discovery and selection.</td></tr>
+            <tr><td><code>twig</code></td><td>Twig template engine.</td></tr>
+            <tr><td><code>current_user</code></td><td>Current authentication/session user.</td></tr>
+            <tr><td><code>cache</code></td><td>Database-backed cache context service.</td></tr>
+            <tr><td><code>session.storage</code></td><td>Wrapper for private session storage.</td></tr>
+            <tr><td><code>config</code></td><td>Reads resolved environment configuration.</td></tr>
+        </tbody>
+    </table>
+
+    <h2>Resolve a service</h2>
+    <p>After bootstrap has built the application, use the container or the <code>app()</code> helper:</p>
+    <pre><code>$logger = app('logger');
+$database = getAppContainer()->get('database');</code></pre>
+    <p>Controllers extending <code>ControllerBase</code> can use its service helper:</p>
+    <pre><code>$logger = $this->getService('logger');</code></pre>
+    <p>These global helpers are provided by <code>bootstrap.inc</code>; they are not available in a standalone script until the application bootstrap has run.</p>
+
+    <h2>Plugin services</h2>
+    <p>Declare plugin-owned services in the plugin's <code>services.yml</code>. The plugin manager only registers them for plugins that are both installed and enabled. A service argument prefixed with <code>@</code> refers to another registered service.</p>
+    <pre><code>example.audit:
+  class: Simp\Pindrop\Modules\example\src\Services\AuditService
+  arguments:
+    - "@logger"
+    - "@database"</code></pre>
+    <p>See the <a href="?doc=plugin-system.html">Plugin System</a> reference for the complete YAML format and registration rules.</p>
+
+    <h2>Related services</h2>
+    <ul>
+        <li><a href="?doc=database.html">Database</a> — connection and query APIs.</li>
+        <li><a href="?doc=logging.html">Logging</a> — logger drivers and usage.</li>
+        <li><a href="?doc=mail.html">Mail</a> — SMTP and local mail behavior.</li>
+        <li><a href="?doc=configuration.html">Configuration</a> — environment variables consumed by providers.</li>
+    </ul>
+</main>
+</body>
+</html>

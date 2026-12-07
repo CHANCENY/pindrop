@@ -34,7 +34,7 @@ class PluginTableRegistry
     private array $dbPermissions = [];
 
     /** Core framework tables always owned by 'core' */
-    private const CORE_TABLES = [
+    private const array CORE_TABLES = [
         'users', 'user_session', 'php_sessions', 'site_settings',
         'system_information', 'user_verification_tokens',
         'nodes', 'node_data', 'file_managed', 'logs',
@@ -117,9 +117,7 @@ class PluginTableRegistry
                 }
             }
 
-            if (!isset($this->dbPermissions[$pluginId])) {
-                $this->dbPermissions[$pluginId] = [];
-            }
+            $this->dbPermissions[$pluginId] ??= [];
             $this->dbPermissions[$pluginId][$permKey] = [
                 'owned_by'    => $ownedBy,
                 'tables'      => $tables,

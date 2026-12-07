@@ -50,58 +50,80 @@ my_plugin.service:
     - "@database"</code></pre>
 
 <h2>Running Queries</h2>
-<pre><code>// SELECT — returns PDOStatement
-$stmt = $db->query('SELECT * FROM users WHERE role = ?', 'admin');
-$users = $stmt->fetchAll(PDO::FETCH_ASSOC);
+<p>Plugin code should use the permission-aware fluent <code>QueryBuilder</code>. The database service does not expose raw <code>query()</code>, <code>fetchAll()</code>, or <code>fetchOne()</code> methods to plugins.</p>
+<pre><code>// SELECT
+$users = $db->table('users')
+    ->select(['id', 'username', 'role'])
+    ->where('role', '=', 'admin')
+    ->orderBy('username', 'ASC')
+    ->get();
 
-// Named params
-$stmt = $db->query('SELECT * FROM users WHERE id = :id', 42);
-$user = $stmt->fetch(PDO::FETCH_ASSOC);
+$user = $db->table('users')
+    ->where('id', '=', 42)
+    ->first();
 
 // INSERT
-$db->query(
-    'INSERT INTO articles (title, content, author_id) VALUES (?, ?, ?)',
-    'My Title', '&lt;p&gt;Hello&lt;/p&gt;', 1
-);
-$newId = $db->getPdo()->lastInsertId();
+$newId = $db->table('articles')->insert([
+    'title' =&gt; 'My Title',
+    'content' =&gt; '&lt;p&gt;Hello&lt;/p&gt;',
+    'author_id' =&gt; 1,
+]);
 
 // UPDATE
-$db->query(
-    'UPDATE articles SET title = ?, updated_at = NOW() WHERE id = ?',
-    'New Title', 42
-);
+$affected = $db->table('articles')
+    ->where('id', '=', 42)
+    ->update([
+        'title' =&gt; 'New Title',
+        'updated_at' =&gt; date('Y-m-d H:i:s'),
+    ]);
 
 // DELETE
-$db->query('DELETE FROM articles WHERE id = ?', 42);</code></pre>
+$deleted = $db->table('articles')
+    ->where('id', '=', 42)
+    ->delete();</code></pre>
 
 <h2>Convenience Methods</h2>
 <div class="table-wrap"><table>
 <thead><tr><th>Method</th><th>Returns</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><code>query(string $sql, ...$params)</code></td><td><code>PDOStatement|bool</code></td><td>Execute any SQL with positional params</td></tr>
-<tr><td><code>fetchAll(string $sql, ...$params)</code></td><td><code>array</code></td><td>Execute and return all rows as associative arrays</td></tr>
-<tr><td><code>fetchOne(string $sql, ...$params)</code></td><td><code>array|false</code></td><td>Execute and return the first row</td></tr>
-<tr><td><code>insert(string $table, array $data)</code></td><td><code>int</code></td><td>Build and run an INSERT, return last insert ID</td></tr>
-<tr><td><code>update(string $table, array $data, string $where, ...$params)</code></td><td><code>int</code></td><td>Build and run an UPDATE, return affected rows</td></tr>
-<tr><td><code>delete(string $table, string $where, ...$params)</code></td><td><code>int</code></td><td>Build and run a DELETE, return affected rows</td></tr>
+<tr><td><code>table(string $table)</code></td><td><code>QueryBuilder</code></td><td>Create a permission-checked fluent query.</td></tr>
+<tr><td><code>transaction(callable $callback)</code></td><td><code>mixed</code></td><td>Run work in a transaction and roll back on exceptions.</td></tr>
+<tr><td><code>beginTransaction() / commit() / rollback()</code></td><td><code>bool</code></td><td>Manage a transaction manually.</td></tr>
 <tr><td><code>tableExists(string $table)</code></td><td><code>bool</code></td><td>Check if a table exists in the database</td></tr>
-<tr><td><code>getPdo()</code></td><td><code>PDO</code></td><td>Get raw PDO instance for advanced operations</td></tr>
 <tr><td><code>isConnected()</code></td><td><code>bool</code></td><td>Check if connection is alive</td></tr>
+<tr><td><code>withoutPermissions(callable $callback)</code></td><td><code>mixed</code></td><td>Temporarily bypass guards for framework/CLI migrations only.</td></tr>
+</tbody>
+</table></div>
+
+<h3>QueryBuilder terminal methods</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Method</th><th>Returns</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>get()</code></td><td><code>array</code></td><td>Return all matching rows.</td></tr>
+<tr><td><code>first()</code></td><td><code>array|null</code></td><td>Return the first matching row.</td></tr>
+<tr><td><code>value(string $column)</code></td><td><code>mixed</code></td><td>Return one column from the first matching row.</td></tr>
+<tr><td><code>pluck(string $column)</code></td><td><code>array</code></td><td>Return a flat list of column values.</td></tr>
+<tr><td><code>count(string $column = '*')</code></td><td><code>int</code></td><td>Count matching rows.</td></tr>
+<tr><td><code>exists()</code></td><td><code>bool</code></td><td>Return whether matching rows exist.</td></tr>
+<tr><td><code>paginate(int $page, int $perPage)</code></td><td><code>array</code></td><td>Return paginated data and pagination metadata.</td></tr>
+<tr><td><code>insert(array $data)</code></td><td><code>int</code></td><td>Insert a row and return the last insert ID.</td></tr>
+<tr><td><code>insertIgnore(array $data)</code></td><td><code>int</code></td><td>Insert and ignore duplicate-key errors.</td></tr>
+<tr><td><code>upsert(array $data, array $updateColumns = [])</code></td><td><code>int</code></td><td>Insert or update duplicate-key rows.</td></tr>
+<tr><td><code>update(array $data)</code></td><td><code>int</code></td><td>Update matching rows and return affected rows.</td></tr>
+<tr><td><code>delete()</code></td><td><code>int</code></td><td>Delete matching rows and return affected rows.</td></tr>
 </tbody>
 </table></div>
 
 <h2>Transactions</h2>
-<pre><code>$pdo = $db->getPdo();
+<pre><code>$db->transaction(function () use ($db): void {
+    $db->table('accounts')
+        ->where('id', '=', 1)
+        ->update(['balance' =&gt; 900]);
 
-$pdo->beginTransaction();
-try {
-    $db->query('UPDATE accounts SET balance = balance - ? WHERE id = ?', 100, 1);
-    $db->query('UPDATE accounts SET balance = balance + ? WHERE id = ?', 100, 2);
-    $pdo->commit();
-} catch (\Exception $e) {
-    $pdo->rollBack();
-    throw $e;
-}</code></pre>
+    $db->table('accounts')
+        ->where('id', '=', 2)
+        ->update(['balance' =&gt; 1100]);
+});</code></pre>
 
 <h2>Schema Files</h2>
 <p>Each plugin can ship SQL schema files for its tables. Place them in <code>modules/my_plugin/mysql/</code> using the filename as the table name:</p>
@@ -129,7 +151,7 @@ CREATE TABLE IF NOT EXISTS `content_articles` (
 <thead><tr><th>Table</th><th>Purpose</th></tr></thead>
 <tbody>
 <tr><td><code>users</code></td><td>User accounts — all user entity data</td></tr>
-<tr><td><code>user_sessions</code></td><td>Active login sessions (CurrentUser)</td></tr>
+<tr><td><code>user_session</code></td><td>Active login sessions (CurrentUser)</td></tr>
 <tr><td><code>user_verifications</code></td><td>Email verification and password reset tokens</td></tr>
 <tr><td><code>node_data</code></td><td>Core content entity fields (title, status, author, timestamps)</td></tr>
 <tr><td><code>files</code></td><td>Uploaded file records (File entity)</td></tr>

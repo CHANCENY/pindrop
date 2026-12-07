@@ -129,6 +129,27 @@ class DatabasePermissionGuard
 
     private function authorizeCoreTable(string $op, string $table, string $role): void
     {
+        if ($table === 'logs') {
+            $permission = match ($op) {
+                'select' => 'can_view_system_logs',
+                'delete' => 'can_clear_system_logs',
+                default => null,
+            };
+
+            if (
+                $permission !== null
+                && $this->userResolver->getCurrentUser()?->hasPermission($permission)
+            ) {
+                return;
+            }
+
+            throw new DatabasePermissionException(
+                "Role '$role' cannot perform '$op' on core table '$table'.",
+                $op,
+                $table
+            );
+        }
+
         // admin may SELECT core tables (e.g. user list in admin UI)
         if ($role === 'admin' && $op === 'select') {
             return;

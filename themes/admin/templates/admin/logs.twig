@@ -1,0 +1,75 @@
+{% extends "templates/base.twig" %}
+
+{% block title %}System Logs{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+    <div class="admin-page-header">
+        <h2 class="admin-page-title">System Logs</h2>
+        <p class="admin-page-description">
+            Showing {{ logs|length }} of {{ pagination.total }} entries from the {{ driver }} logger.
+            Page {{ pagination.page }} of {{ pagination.total_pages }}.
+        </p>
+        {% if can_clear_logs %}
+            <form method="post" action="{{ url('admin.logs.clear') }}" onsubmit="return confirm('Clear all system logs?');">
+                <button type="submit" class="button button-danger">Clear all logs</button>
+            </form>
+        {% endif %}
+    </div>
+
+    {% if logs is empty %}
+        <p>No log entries are available.</p>
+    {% else %}
+        <div class="admin-table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Date and time</th>
+                        <th>Level</th>
+                        <th>Channel</th>
+                        <th>Message and details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                        <tr class="admin-table-row">
+                            <td>{{ log.datetime|default('—') }}</td>
+                            <td>{{ log.level|default('—') }}</td>
+                            <td>{{ log.channel|default('—') }}</td>
+                            <td>
+                                <div>{{ log.message|default('') }}</div>
+                                {% if log.context|default(null) %}
+                                    <details>
+                                        <summary>Context</summary>
+                                        <pre>{{ log.context }}</pre>
+                                    </details>
+                                {% endif %}
+                                {% if log.exception_message|default(null) %}
+                                    <details>
+                                        <summary>{{ log.exception_class|default('Exception') }}</summary>
+                                        <pre>{{ log.exception_message }}</pre>
+                                    </details>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    {% if pagination.total_pages > 1 %}
+        <nav class="admin-pagination" aria-label="Log pages">
+            {% if pagination.page > 1 %}
+                <a href="{{ url('admin.logs', {page: 1}) }}" rel="first">First</a>
+                <a href="{{ url('admin.logs', {page: pagination.page - 1}) }}" rel="prev">Previous</a>
+            {% endif %}
+            <span>Page {{ pagination.page }} of {{ pagination.total_pages }}</span>
+            {% if pagination.page < pagination.total_pages %}
+                <a href="{{ url('admin.logs', {page: pagination.page + 1}) }}" rel="next">Next</a>
+                <a href="{{ url('admin.logs', {page: pagination.total_pages}) }}" rel="last">Last</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

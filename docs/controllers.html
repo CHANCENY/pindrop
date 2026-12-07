@@ -50,14 +50,18 @@ class MyController extends ControllerBase
 
     public function show(Request $request, string $route_name, array $options): Response
     {
-        $id = $request->query->get('id');
+        $id = $options['id'];
         return $this->renderTwig('my_plugin/show.twig', ['id' => $id]);
     }
 }</code></pre>
 
 <div class="callout info"><strong>Method signature</strong><p>Every controller method receives exactly three arguments: <code>Request $request</code>, <code>string $route_name</code>, and <code>array $options</code>. Path parameters (e.g. <code>[id:int]</code>) arrive in <code>$options</code>.</p></div>
 
-<h2>Registering in routing.yml</h2>
+<h2>Declaring routes</h2>
+<p>Pindrop supports plugin YAML routes, PHP attributes on methods in <code>src/Routes/</code>, and imperative PHP registration through <code>RouteManager</code> or the route provider. Use YAML for conventional plugin routes; attributes and imperative registration are alternatives for routes that are more convenient to keep in PHP.</p>
+
+<h3>1. Plugin <code>routing.yml</code></h3>
+<p>Place this file at the root of your plugin directory. The route name is the YAML key; the controller method is specified after <code>::</code>.</p>
 <pre><code>my_plugin.index:
   path: '/items'
   methods: ['GET']
@@ -73,6 +77,46 @@ my_plugin.show:
     _controller: 'Simp\Pindrop\Modules\my_plugin\src\Controller\MyController::show'
   requirements:
     _permission: ['user', 'admin', 'super_admin']</code></pre>
+<p>For public routes, use <code>requirements: {}</code>. Route parameters such as <code>[id:int]</code> are passed in the controller's <code>$options</code> array.</p>
+
+<h3>2. PHP route attributes</h3>
+<p>Put the controller class in your plugin's <code>src/Routes/</code> directory. Pindrop scans this directory and adds methods marked with <code>AttributeRoute</code> to the plugin routes.</p>
+<pre><code>namespace Simp\Pindrop\Modules\my_plugin\src\Routes;
+
+use Simp\Pindrop\Controller\ControllerBase;
+use Simp\Pindrop\Routing\AttributeRoute;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class ItemRoutes extends ControllerBase
+{
+    #[AttributeRoute('/items', 'GET', permission: ['user'])]
+    public function index(Request $request, string $route_name, array $options): Response
+    {
+        return $this->renderTwig('my_plugin/items.twig');
+    }
+
+    #[AttributeRoute('/items/[id:int]', ['GET', 'POST'], permission: ['user', 'admin'])]
+    public function show(Request $request, string $route_name, array $options): Response
+    {
+        return $this->renderTwig('my_plugin/item.twig', ['id' =&gt; $options['id']]);
+    }
+}</code></pre>
+<p>The route name and controller reference are inferred from the class and method. The supported attribute methods are GET, POST, PUT, PATCH, DELETE, and OPTIONS. Use <code>permission: []</code> for a public route.</p>
+
+<h3>3. Imperative PHP registration</h3>
+<p>For code that runs after bootstrap has initialized routing and before dispatch, register a controller instance with <code>RouteManager::add()</code>:</p>
+<pre><code>use Simp\Pindrop\Modules\my_plugin\src\Controller\MyController;
+use Simp\Pindrop\Routing\RouteManager;
+
+RouteManager::add(
+    'get',
+    '/items',
+    'my_plugin.index',
+    new MyController(),
+    ['controller_method' =&gt; 'index']
+);</code></pre>
+<p>The route provider also exposes <code>get()</code>, <code>post()</code>, <code>put()</code>, <code>patch()</code>, <code>delete()</code>, <code>options()</code>, <code>any()</code>, and <code>group()</code> for programmatic registration. For example, use <code>getRouteProvider()-&gt;post($path, $name, $controller, $options)</code>; pass <code>controller_method</code> in <code>$options</code> when registering a controller instance.</p>
 
 <h2>ControllerBase Methods</h2>
 <div class="table-wrap"><table>
@@ -100,7 +144,7 @@ $name = $request->request->get('name');
 $file = $request->files->get('avatar');
 
 // Path params from route e.g. /items/[id:int]
-$id = $request->query->get('id');  // resolved by router
+$id = $options['id'];  // passed to the controller in $options
 
 // Headers
 $accept = $request->headers->get('Accept');

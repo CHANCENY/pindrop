@@ -112,9 +112,7 @@ class FormState implements FormStateInterface
 
     public function setError(string $errorMessage)
     {
-        if (!isset($this->errors['form_errors'])) {
-            $this->errors['form_errors'] = [];
-        }
+        $this->errors['form_errors'] ??= [];
         $this->errors['form_errors'][] = $errorMessage;
     }
 
@@ -140,9 +138,7 @@ class FormState implements FormStateInterface
 
     public function setMessage(string $message)
     {
-        if (!isset($this->messages['form_messages'])) {
-            $this->messages['form_messages'] = [];
-        }
+        $this->messages['form_messages'] ??= [];
         $this->messages['form_messages'][] = $message;
     }
 

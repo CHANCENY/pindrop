@@ -39,12 +39,15 @@ a{color:var(--accent);}
 <h2>Prerequisites</h2>
 <p>Make sure you have these available before starting:</p>
 <ul style="color:#374151;padding-left:20px;margin-bottom:14px;line-height:2;">
-  <li>PHP 8.1 or higher with extensions: <code>pdo</code>, <code>pdo_mysql</code>, <code>zip</code>, <code>dom</code>, <code>libxml</code></li>
+  <li>PHP <code>^8.5</code> and the PHP extensions required by Composer dependencies</li>
   <li>MySQL 5.7+ or MariaDB 10.3+</li>
   <li>Composer 2.x</li>
   <li>Apache with <code>mod_rewrite</code> enabled (or Nginx with equivalent rewrite rules)</li>
   <li>Git (for downloading plugins)</li>
 </ul>
+<p>After installing dependencies, verify the extensions in the active PHP runtime:</p>
+<pre><code>composer check-platform-reqs</code></pre>
+<div class="callout warning"><strong>HTTP extension</strong><p>The locked <code>simp/router</code> dependency declares <code>ext-http</code>; enable it for both the application runtime and CLI.</p></div>
 
 <h2>Step-by-Step Installation</h2>
 <ul class="steps">
@@ -177,5 +180,5 @@ class HelloController extends ControllerBase
   <a class="ns-card" href="?doc=events.html"><h4>Events →</h4><p>Subscribe to entity, user, and auth events</p></a>
 </div>
 
-<div class="callout info"><strong>Lando (optional)</strong><p>If you use Lando for local development, copy <code>.lando.yml.example</code> to <code>.lando.yml</code>, update the project name, then run <code>lando start</code>. The database credentials in <code>.env</code> should match your Lando service config. Run CLI commands as <code>lando ssh</code> then <code>./pindro</code>.</p></div>
+<div class="callout info"><strong>Lando (optional)</strong><p>If you use Lando, review the project's <code>.lando.yml</code> and keep its PHP version compatible with Composer's <code>^8.5</code> requirement. Run <code>lando start</code>, set <code>.env</code> database credentials to match the Lando services, then run CLI commands with <code>lando ssh</code> and <code>./pindro</code>.</p></div>
 </div></body></html>

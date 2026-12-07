@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Configuration - Pindrop</title>
+    <link rel="stylesheet" href="content.css">
+</head>
+<body>
+<main class="doc-wrap">
+    <div class="doc-badge">Getting Started</div>
+    <h1>Configuration</h1>
+    <p class="intro">Runtime configuration is read from the project-root <code>.env</code> file and exposed to framework services through <code>EnvServiceProvider</code>.</p>
+
+    <h2>Set up the environment file</h2>
+    <pre><code>cp .env.example .env</code></pre>
+    <p>Set values for the current host and database. Do not commit <code>.env</code>, passwords, or encryption keys. The example file lists the variables understood by the application; replace its sample paths and empty credentials for your environment.</p>
+
+    <h2>Common variables</h2>
+    <table>
+        <thead><tr><th>Variable</th><th>Purpose</th></tr></thead>
+        <tbody>
+            <tr><td><code>ROOT</code></td><td>Absolute project root. Other paths in the example use this value.</td></tr>
+            <tr><td><code>CONFIG</code></td><td>Site configuration directory; the example points to <code>config/sync</code>.</td></tr>
+            <tr><td><code>PLUGIN_ROOT</code></td><td>Directory from which plugins are discovered; normally <code>modules</code>.</td></tr>
+            <tr><td><code>THEMES_DIR</code></td><td>Theme directory.</td></tr>
+            <tr><td><code>PUBLIC_STREAM</code>, <code>PUBLIC_STREAM_DIR</code>, <code>PUBLIC_WEB_FILE_ROOT</code></td><td>Public file stream name, backing directory, and web path.</td></tr>
+            <tr><td><code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_DATABASE</code>, <code>DB_USERNAME</code>, <code>DB_PASSWORD</code></td><td>MySQL connection settings.</td></tr>
+            <tr><td><code>DB_CHARSET</code>, <code>DB_PERSISTENT</code>, <code>DB_PERMISSION_GUARD</code></td><td>Database encoding, persistent connection option, and database permission guard.</td></tr>
+            <tr><td><code>APP_ENV</code></td><td>Set to <code>development</code> locally or <code>production</code> for deployment behavior.</td></tr>
+            <tr><td><code>CACHE_DIR</code>, <code>TWIG_CACHE</code>, <code>TWIG_CACHE_PATH</code></td><td>Override generated cache locations or Twig cache behavior.</td></tr>
+            <tr><td><code>LOG_ENABLED</code>, <code>LOG_DRIVER</code>, <code>LOG_FILE</code></td><td>Logging switch, driver, and file destination.</td></tr>
+            <tr><td><code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code>, <code>SMTP_SECURE</code></td><td>Outgoing mail server settings.</td></tr>
+            <tr><td><code>CSRF_TOKEN_SECRET</code> and encryption/payment secrets</td><td>Application signing and encryption keys. Generate unique, high-entropy values and keep them stable for data that must remain decryptable.</td></tr>
+        </tbody>
+    </table>
+
+    <h2>Path interpolation</h2>
+    <p>The environment loader resolves references written as <code>[VARIABLE]</code> in values. For example, the sample uses <code>PLUGIN_ROOT="[ROOT]/modules"</code>. Use uppercase variable names with underscores for this interpolation syntax.</p>
+
+    <h2>Generate a secret</h2>
+    <p>Generate a random value locally, then store it in <code>.env</code> or your deployment secret store. Do not paste a generated value into documentation or source control.</p>
+    <pre><code>php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'</code></pre>
+
+    <h2>Validate configuration</h2>
+    <p>After installing dependencies, ask Composer to check the PHP version and all required extensions:</p>
+    <pre><code>composer check-platform-reqs</code></pre>
+    <p>The project declares PHP <code>^8.5</code>. The locked <code>simp/router</code> package also declares <code>ext-http</code>; make sure the extension is enabled in the same PHP runtime that runs the application.</p>
+
+    <h2>Production settings</h2>
+    <ul>
+        <li>Use <code>APP_ENV=production</code> for production cache behavior and to avoid displaying development exceptions.</li>
+        <li>Keep the database permission guard enabled for web requests.</li>
+        <li>Set database, mail, CSRF, and encryption secrets in the deployment environment; never use the example values as production secrets.</li>
+        <li>Review <a href="?doc=caching.html">Caching</a> before deploying changes to services, plugins, or templates.</li>
+    </ul>
+</main>
+</body>
+</html>

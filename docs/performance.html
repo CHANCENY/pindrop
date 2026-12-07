@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Production Performance - Pindrop</title>
+    <link rel="stylesheet" href="content.css">
+</head>
+<body>
+<main class="doc-wrap">
+    <div class="doc-badge">Operations</div>
+    <h1>Production Performance</h1>
+    <p class="intro">Pindrop can be scaled with the hosting environment, but there is no single setting or guaranteed request rate that fits every site. Tune and load-test the complete application with its real database, plugins, and traffic patterns.</p>
+
+    <div class="callout warning">
+        <strong>Measure before sizing</strong>
+        <p>These are operational guidelines, not a capacity guarantee. A content-heavy read site, an authenticated store, and a site doing frequent writes have very different resource needs.</p>
+    </div>
+
+    <h2>1. Enable production behavior</h2>
+    <p>Set <code>APP_ENV=production</code> in the deployment environment. Pindrop then enables the compiled dependency-injection container, plugin and theme manifest caches, and Twig template caching by default. Keep the generated cache directory writable by the application user.</p>
+    <p>After deployments that change services, plugins, themes, or templates, follow the cache invalidation steps in <a href="/docs/index.php?doc=caching.html" target="_top">Caching</a>. Build or clear generated caches as part of deployment rather than editing generated files by hand. Enable PHP OPcache in the web-server PHP runtime as well.</p>
+
+    <h2>2. Size the web tier from measurements</h2>
+    <ul>
+        <li>Use a production web server with PHP-FPM. Set the worker limit based on measured PHP worker memory and the RAM reserved for the operating system and other services; a larger worker count is not automatically faster.</li>
+        <li>For horizontal scaling, run multiple application nodes behind a load balancer. Keep application configuration and secrets consistent across nodes.</li>
+        <li>Serve static assets through a CDN or reverse-proxy cache where appropriate. Cache public, read-heavy pages only when their content and invalidation rules are understood; do not share personalized responses between users.</li>
+        <li>Keep slow work, such as large exports, image processing, or remote API calls, out of the synchronous request path. Use a background worker system if the application needs those tasks.</li>
+    </ul>
+
+    <h2>3. Protect database capacity</h2>
+    <p>MySQL or MariaDB handles application data and also participates in sessions and the built-in cache. Review query plans and indexes for the site’s busiest queries, monitor slow queries and connection counts, and size the database for peak concurrent requests.</p>
+    <p>Pindrop’s database-backed session handler is designed to share sessions across application nodes. Make sure every node uses the same session database and monitor session-handler errors: if the handler cannot be initialized, bootstrap falls back to local file sessions, which are not shared across nodes.</p>
+    <p><code>DB_PERSISTENT</code> is <code>false</code> by default. The example configuration warns against enabling persistent database connections on multiple servers or when using a connection pooler, because they can bypass the pooler and exhaust the database connection limit. Keep the default unless measurements on the actual topology justify changing it.</p>
+
+    <h2>4. Use application caching carefully</h2>
+    <p>The production container, plugin manifests, theme manifests, and Twig templates have generated caches. These reduce framework setup work; they are separate from the application’s <code>cache</code> service.</p>
+    <p>The built-in application cache stores tagged values in MySQL. It is not a full-page cache or a Redis-style in-memory cache, so frequent cache reads and writes still use database capacity. The current cache implementation also needs care with finite expiration values; see the warning in <a href="/docs/index.php?doc=caching.html" target="_top">Caching</a> before relying on time-based expiry.</p>
+
+    <h2>5. Keep logging and file storage off the hot path</h2>
+    <p><code>LOG_DRIVER=database</code> writes log entries directly to the database. At high request volume, this can compete with application queries. Prefer file logging with a log shipper or a separately managed logging service when database write capacity is important.</p>
+    <p>The example <code>PUBLIC_STREAM_DIR</code> points to a local directory. If multiple application nodes serve uploaded files, use shared durable storage or an object-storage integration so every node can access the same files. Serve public assets and files through a CDN where suitable.</p>
+
+    <h2>6. Load-test and monitor</h2>
+    <p>Test in a production-like environment with realistic data and the same PHP, database, cache, and logging configuration. Include anonymous and authenticated requests, database reads and writes, uploads, and concurrent requests using the same session.</p>
+    <ul>
+        <li>Ramp traffic gradually, then test expected peak and burst traffic.</li>
+        <li>Track throughput, p95/p99 response time, timeouts, and HTTP 5xx errors.</li>
+        <li>Watch CPU and memory, PHP-FPM active workers and queueing, database CPU and connections, slow queries, disk space, and session-handler errors.</li>
+        <li>Repeat after changes to plugins, queries, cache behavior, or infrastructure. Use the results to set worker limits and scale thresholds.</li>
+    </ul>
+
+    <p>For environment variables and deployment cache behavior, see <a href="/docs/index.php?doc=configuration.html" target="_top">Configuration</a> and <a href="/docs/index.php?doc=caching.html" target="_top">Caching</a>.</p>
+</main>
+</body>
+</html>

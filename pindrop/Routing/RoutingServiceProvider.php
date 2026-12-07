@@ -15,11 +15,8 @@ use Simp\Pindrop\Services\EnvServiceProvider;
  */
 class RoutingServiceProvider
 {
-    private EnvServiceProvider $envProvider;
-    
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
     
     /**
@@ -38,10 +35,10 @@ class RoutingServiceProvider
             'route.manager' => fn(\DI\Container $c) => new RouteManager(),
             
             // Plugin routes handler
-            'plugin.routes' => function(\DI\Container $c) { return new PluginRoutes($c->get('route.provider'), $c); },
+            'plugin.routes' => fn(\DI\Container $c) => new PluginRoutes($c->get('route.provider'), $c),
             
             // Plugin middleware handler
-            'plugin.middleware' => function(\DI\Container $c) { return new PluginMiddleware($c->get('plugin.manager'), $c); },
+            'plugin.middleware' => fn(\DI\Container $c) => new PluginMiddleware($c->get('plugin.manager'), $c),
             
             // Aliases for convenience
             RouteProvider::class => fn(\DI\Container $c) => $c->get('route.provider'),

@@ -17,22 +17,15 @@ use Simp\Pindrop\Plugin\PluginManager;
  */
 class MenuServiceProvider
 {
-    private EnvServiceProvider $envProvider;
-
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
 
     public function configureContainer(ContainerBuilder $containerBuilder): void
     {
         $containerBuilder->addDefinitions([
-            'menu.manager' => function (Container $container) {
-                return new MenuManager($container->get('plugin.manager'), $container);
-            },
-            'menu.renderer' => function (Container $container) {
-                return new MenuRenderer($container->get('menu.manager'));
-            },
+            'menu.manager' => fn(Container $container) => new MenuManager($container->get('plugin.manager'), $container),
+            'menu.renderer' => fn(Container $container) => new MenuRenderer($container->get('menu.manager')),
         ]);
     }
 }

@@ -306,13 +306,7 @@ class ServiceProvider
      */
     public function hasProvider(string $providerClass): bool
     {
-        foreach ($this->providers as $provider) {
-            if ($provider instanceof $providerClass) {
-                return true;
-            }
-        }
-        
-        return false;
+        return array_any($this->providers, fn($provider) => $provider instanceof $providerClass);
     }
     
     /**
@@ -320,9 +314,7 @@ class ServiceProvider
      */
     public function removeProvider(string $providerClass): self
     {
-        $this->providers = array_filter($this->providers, function($provider) use ($providerClass) {
-            return !($provider instanceof $providerClass);
-        });
+        $this->providers = array_filter($this->providers, fn($provider) => !($provider instanceof $providerClass));
         
         return $this;
     }
@@ -352,6 +344,6 @@ class ServiceProvider
      */
     public static function create(): Container
     {
-        return (new self())->buildContainer();
+        return new self()->buildContainer();
     }
 }

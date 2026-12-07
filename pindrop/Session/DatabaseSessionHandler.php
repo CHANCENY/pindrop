@@ -29,17 +29,12 @@ use SessionHandlerInterface;
  */
 class DatabaseSessionHandler implements SessionHandlerInterface
 {
-    private PDO $pdo;
-    private int $lifetime;
-
     /**
      * @param PDO $pdo      A live PDO connection to the sessions database.
      * @param int $lifetime Session lifetime in seconds (default: php.ini session.gc_maxlifetime).
      */
-    public function __construct(PDO $pdo, int $lifetime = 1440)
+    public function __construct(private readonly PDO $pdo, private readonly int $lifetime = 1440)
     {
-        $this->pdo      = $pdo;
-        $this->lifetime = $lifetime;
     }
 
     // -------------------------------------------------------------------------

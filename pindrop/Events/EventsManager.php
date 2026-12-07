@@ -9,13 +9,11 @@ use Simp\Pindrop\Plugin\PluginManager;
 
 class EventsManager
 {
-    protected PluginManager $pluginManager;
     protected array $events;
     protected array $eventListeners;
 
-    public function __construct(PluginManager $pluginManager)
+    public function __construct(protected PluginManager $pluginManager)
     {
-        $this->pluginManager = $pluginManager;
         $this->events = $this->loadEvents();
         $this->eventListeners = $this->loadSubscribers();
     }

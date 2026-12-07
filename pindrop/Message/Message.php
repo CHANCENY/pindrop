@@ -41,7 +41,7 @@ class Message
 
     public static function send(): array
     {
-        $list = array();
+        $list = [];
         if (!isset($_SESSION['messages'])) return $list;
         foreach ($_SESSION['messages'] as $message) {
            $text = $message['text'];

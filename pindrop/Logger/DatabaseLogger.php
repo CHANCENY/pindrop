@@ -15,33 +15,19 @@ use Exception;
  */
 class DatabaseLogger implements LoggerInterface
 {
-    private Database $database;
-    private string $channel;
-    private ?string $requestId;
-    private ?int $userId;
-    private ?string $ipAddress;
-    private ?string $userAgent;
-    private ?string $sessionId;
-    private bool $enabled;
+    private readonly ?string $requestId;
     
     public function __construct(
-        Database $database,
-        string $channel = 'app',
+        private readonly Database $database,
+        private string $channel = 'app',
         ?string $requestId = null,
-        ?int $userId = null,
-        ?string $ipAddress = null,
-        ?string $userAgent = null,
-        ?string $sessionId = null,
-        bool $enabled = true
+        private ?int $userId = null,
+        private ?string $ipAddress = null,
+        private ?string $userAgent = null,
+        private ?string $sessionId = null,
+        private bool $enabled = true
     ) {
-        $this->database = $database;
-        $this->channel = $channel;
         $this->requestId = $requestId ?? $this->generateRequestId();
-        $this->userId = $userId;
-        $this->ipAddress = $ipAddress;
-        $this->userAgent = $userAgent;
-        $this->sessionId = $sessionId;
-        $this->enabled = $enabled;
     }
     
     /**
@@ -224,7 +210,7 @@ class DatabaseLogger implements LoggerInterface
         // Extract exception information if present
         if (isset($context['exception']) && $context['exception'] instanceof \Throwable) {
             $exception = $context['exception'];
-            $debugInfo['exception_class'] = get_class($exception);
+            $debugInfo['exception_class'] = $exception::class;
             $debugInfo['exception_message'] = $exception->getMessage();
             $debugInfo['exception_trace'] = $exception->getTraceAsString();
             $debugInfo['file_path'] = $exception->getFile();
@@ -502,6 +488,6 @@ class DatabaseLogger implements LoggerInterface
     {
         $sql = "DELETE FROM logs WHERE datetime < DATE_SUB(NOW(), INTERVAL ? DAY)";
         
-        return $this->database->exec($sql, $daysOld);
+        return $this->database->exec($sql);
     }
 }

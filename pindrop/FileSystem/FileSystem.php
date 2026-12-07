@@ -19,15 +19,11 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 class FileSystem implements FileSystemInterface
 {
-    private array $config;
-    private ?LoggerInterface $logger;
     private array $registeredWrappers;
     private array $extensions;
 
-    public function __construct(array $config = [], ?LoggerInterface $logger = null)
+    public function __construct(private array $config = [], private readonly ?LoggerInterface $logger = null)
     {
-        $this->config = $config;
-        $this->logger = $logger;
         $this->registeredWrappers = [];
         $this->extensions = $this->loadExtensions();
 
@@ -281,7 +277,6 @@ class FileSystem implements FileSystemInterface
 
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mimeType = finfo_file($finfo, $uri);
-        finfo_close($finfo);
 
         return $mimeType;
     }
@@ -467,7 +462,7 @@ class FileSystem implements FileSystemInterface
         $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
         $pow = min($pow, count($units) - 1);
 
-        $bytes /= pow(1024, $pow);
+        $bytes /= 1024 ** $pow;
 
         return round($bytes, 2) . ' ' . $units[$pow];
     }

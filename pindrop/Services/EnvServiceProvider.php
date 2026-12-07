@@ -81,7 +81,7 @@ class EnvServiceProvider
                 }
 
                 // Parse KEY=VALUE format
-                if (strpos($line, '=') !== false) {
+                if (str_contains($line, '=')) {
                     [$key, $value] = explode('=', $line, 2);
                     $this->envVars[trim($key)] = trim($value);
                 }
@@ -210,8 +210,7 @@ class EnvServiceProvider
         $definitions['env.plugin_root'] = fn() => $_ENV['PLUGIN_ROOT'] ?? null;
         $definitions['env.all'] = fn() => $_ENV;
         $definitions['env.services'] = \DI\value($this); // pre-built instance, \DIalue() bypasses compilation
-        $definitions['container'] = function (Container $c) {
-            return $c; };
+        $definitions['container'] = (fn(Container $c) => $c);
 
         $builder->addDefinitions($definitions);
     }

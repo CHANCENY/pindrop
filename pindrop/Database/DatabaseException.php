@@ -21,21 +21,6 @@ class DatabaseException extends Exception
     private ?Throwable $previousException = null;
     
     /**
-     * Database operation that failed
-     */
-    private ?string $operation = null;
-    
-    /**
-     * SQL query that caused the error
-     */
-    private ?string $sql = null;
-    
-    /**
-     * Query parameters
-     */
-    private ?array $parameters = null;
-    
-    /**
      * Create a new DatabaseException
      *
      * @param string $message Error message
@@ -49,16 +34,13 @@ class DatabaseException extends Exception
         string $message = '',
         int $code = 0,
         ?Throwable $previous = null,
-        ?string $operation = null,
-        ?string $sql = null,
-        ?array $parameters = null
+        private ?string $operation = null,
+        private ?string $sql = null,
+        private ?array $parameters = null
     ) {
         parent::__construct($message, $code, $previous);
         
         $this->previousException = $previous;
-        $this->operation = $operation;
-        $this->sql = $sql;
-        $this->parameters = $parameters;
     }
     
     /**

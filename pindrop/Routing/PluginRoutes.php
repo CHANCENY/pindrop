@@ -21,16 +21,12 @@ use Throwable;
  */
 class PluginRoutes
 {
-    private RouteProvider $routeProvider;
     private array $pluginRoutes = [];
-    private ?Container $container;
     private ControllerFactory $controllerFactory;
 
-    public function __construct(RouteProvider $routeProvider, ?Container $container = null)
+    public function __construct(private readonly RouteProvider $routeProvider, private readonly ?Container $container = null)
     {
-        $this->routeProvider = $routeProvider;
-        $this->container = $container;
-        $this->controllerFactory = new ControllerFactory($container);
+        $this->controllerFactory = new ControllerFactory($this->container);
     }
 
     /**

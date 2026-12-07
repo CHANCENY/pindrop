@@ -18,11 +18,8 @@ use Simp\Pindrop\Logger\LoggerInterface;
  */
 class DatabaseServiceProvider
 {
-    private EnvServiceProvider $envProvider;
-
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
 
     /**
@@ -44,7 +41,7 @@ class DatabaseServiceProvider
                     \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
                     \PDO::ATTR_EMULATE_PREPARES   => false,
                     \PDO::ATTR_PERSISTENT         => $persistent,
-                    \PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => true,
+                    \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY => true,
                     \PDO::ATTR_TIMEOUT            => (int)(getenv('DB_TIMEOUT') ?: 30),
                 ];
 
@@ -56,7 +53,7 @@ class DatabaseServiceProvider
                 // instead run SET NAMES explicitly inside Database::connect()
                 // every time, which is safe for both persistent and non-persistent.
                 if (!$persistent) {
-                    $options[\PDO::MYSQL_ATTR_INIT_COMMAND] = "SET NAMES {$charset} COLLATE {$collation}";
+                    $options[\Pdo\Mysql::ATTR_INIT_COMMAND] = "SET NAMES {$charset} COLLATE {$collation}";
                 }
 
                 return [
@@ -116,177 +113,157 @@ class DatabaseServiceProvider
                 return $pluginManager->getTableRegistry();
             },
 
-            \PDO::class => function (\DI\Container $container) {
-                return $container->get(DatabaseService::class)->getPdo();
-            },
+            \PDO::class => fn(\DI\Container $container) => $container->get(DatabaseService::class)->getPdo(),
 
             /**
              * Database connection factory
              */
-            'database.connection_factory' => function (\DI\Container $container) {
-                return function (?array $config = null) use ($container) {
-                    $dbConfig = $config ?? $container->get('database.config');
-                    $logger = $container->has(LoggerInterface::class) 
-                        ? $container->get(LoggerInterface::class) 
-                        : null;
+            'database.connection_factory' => fn(\DI\Container $container) => function (?array $config = null) use ($container) {
+                $dbConfig = $config ?? $container->get('database.config');
+                $logger = $container->has(LoggerInterface::class) 
+                    ? $container->get(LoggerInterface::class) 
+                    : null;
 
-                    return new DatabaseService($dbConfig, $logger, $container);
-                };
+                return new DatabaseService($dbConfig, $logger, $container);
             },
 
             /**
              * Database query logger
              */
-            'database.query_logger' => function (\DI\Container $container) {
-                return function (string $query, array $params = [], ?float $duration = null) use ($container) {
-                    if ($container->has(LoggerInterface::class)) {
-                        $logger = $container->get(LoggerInterface::class);
-                        
-                        $context = [
-                            'query' => $query,
-                            'params' => $params,
-                            'duration' => $duration ? round($duration * 1000, 2) . 'ms' : null
-                        ];
+            'database.query_logger' => fn(\DI\Container $container) => function (string $query, array $params = [], ?float $duration = null) use ($container) {
+                if ($container->has(LoggerInterface::class)) {
+                    $logger = $container->get(LoggerInterface::class);
+                    
+                    $context = [
+                        'query' => $query,
+                        'params' => $params,
+                        'duration' => $duration ? round($duration * 1000, 2) . 'ms' : null
+                    ];
 
-                        if ($duration !== null) {
-                            $logger->debug('Database query executed', $context);
-                        } else {
-                            $logger->debug('Database query', $context);
-                        }
+                    if ($duration !== null) {
+                        $logger->debug('Database query executed', $context);
+                    } else {
+                        $logger->debug('Database query', $context);
                     }
-                };
+                }
             },
 
             /**
              * Database transaction manager
              */
-            'database.transaction_manager' => function (\DI\Container $container) {
-                return new class($container) {
-                    private \DI\Container $container;
-                    private array $transactions = [];
+            'database.transaction_manager' => fn(\DI\Container $container) => new class($container) {
+                private array $transactions = [];
 
-                    public function __construct(\DI\Container $container)
-                    {
-                        $this->container = $container;
+                public function __construct(private readonly \DI\Container $container)
+                {
+                }
+
+                public function beginTransaction(): bool
+                {
+                    $database = $this->container->get(DatabaseService::class);
+                    $result = $database->beginTransaction();
+                    
+                    if ($result) {
+                        $this->transactions[] = true;
                     }
 
-                    public function beginTransaction(): bool
-                    {
-                        $database = $this->container->get(DatabaseService::class);
-                        $result = $database->beginTransaction();
-                        
-                        if ($result) {
-                            $this->transactions[] = true;
-                        }
+                    return $result;
+                }
 
-                        return $result;
+                public function commit(): bool
+                {
+                    if (empty($this->transactions)) {
+                        return false;
                     }
 
-                    public function commit(): bool
-                    {
-                        if (empty($this->transactions)) {
-                            return false;
-                        }
-
-                        $database = $this->container->get(DatabaseService::class);
-                        $result = $database->commit();
-                        
-                        if ($result) {
-                            array_pop($this->transactions);
-                        }
-
-                        return $result;
+                    $database = $this->container->get(DatabaseService::class);
+                    $result = $database->commit();
+                    
+                    if ($result) {
+                        array_pop($this->transactions);
                     }
 
-                    public function rollback(): bool
-                    {
-                        if (empty($this->transactions)) {
-                            return false;
-                        }
+                    return $result;
+                }
 
-                        $database = $this->container->get(DatabaseService::class);
-                        $result = $database->rollback();
-                        
-                        if ($result) {
-                            array_pop($this->transactions);
-                        }
-
-                        return $result;
+                public function rollback(): bool
+                {
+                    if (empty($this->transactions)) {
+                        return false;
                     }
 
-                    public function inTransaction(): bool
-                    {
-                        $database = $this->container->get(DatabaseService::class);
-                        return $database->inTransaction();
+                    $database = $this->container->get(DatabaseService::class);
+                    $result = $database->rollback();
+                    
+                    if ($result) {
+                        array_pop($this->transactions);
                     }
 
-                    public function transaction(callable $callback): mixed
-                    {
-                        $database = $this->container->get(DatabaseService::class);
-                        return $database->transaction($callback);
-                    }
-                };
+                    return $result;
+                }
+
+                public function inTransaction(): bool
+                {
+                    $database = $this->container->get(DatabaseService::class);
+                    return $database->inTransaction();
+                }
+
+                public function transaction(callable $callback): mixed
+                {
+                    $database = $this->container->get(DatabaseService::class);
+                    return $database->transaction($callback);
+                }
             },
 
             /**
              * Database query builder factory
              */
-            'database.query_builder' => function (\DI\Container $container) {
-                return new class($container) {
-                    private \DI\Container $container;
+            'database.query_builder' => fn(\DI\Container $container) => new readonly class($container) {
+                public function __construct(private \DI\Container $container)
+                {
+                }
 
-                    public function __construct(\DI\Container $container)
-                    {
-                        $this->container = $container;
-                    }
-
-                    public function table(string $table): QueryBuilderHelper
-                    {
-                        return new QueryBuilderHelper($table, $this->container->get(DatabaseService::class));
-                    }
-                };
+                public function table(string $table): QueryBuilderHelper
+                {
+                    return new QueryBuilderHelper($table, $this->container->get(DatabaseService::class));
+                }
             },
 
             /**
              * Database health checker
              */
-            'database.health_checker' => function (\DI\Container $container) {
-                return new class($container) {
-                    private \DI\Container $container;
+            'database.health_checker' => fn(\DI\Container $container) => new readonly class($container) {
+                public function __construct(private \DI\Container $container)
+                {
+                }
 
-                    public function __construct(\DI\Container $container)
-                    {
-                        $this->container = $container;
+                public function check(): array
+                {
+                    try {
+                        $database = $this->container->get(DatabaseService::class);
+                        $result = $database->fetch("SELECT 1 as health_check");
+                        
+                        return [
+                            'status' => 'healthy',
+                            'connection' => 'established',
+                            'database' => $database->getDatabaseName(),
+                            'timestamp' => date('Y-m-d H:i:s')
+                        ];
+                    } catch (\Exception $e) {
+                        return [
+                            'status' => 'unhealthy',
+                            'connection' => 'failed',
+                            'error' => $e->getMessage(),
+                            'timestamp' => date('Y-m-d H:i:s')
+                        ];
                     }
+                }
 
-                    public function check(): array
-                    {
-                        try {
-                            $database = $this->container->get(DatabaseService::class);
-                            $result = $database->fetch("SELECT 1 as health_check");
-                            
-                            return [
-                                'status' => 'healthy',
-                                'connection' => 'established',
-                                'database' => $database->getDatabaseName(),
-                                'timestamp' => date('Y-m-d H:i:s')
-                            ];
-                        } catch (\Exception $e) {
-                            return [
-                                'status' => 'unhealthy',
-                                'connection' => 'failed',
-                                'error' => $e->getMessage(),
-                                'timestamp' => date('Y-m-d H:i:s')
-                            ];
-                        }
-                    }
-
-                    public function isHealthy(): bool
-                    {
-                        $check = $this->check();
-                        return $check['status'] === 'healthy';
-                    }
-                };
+                public function isHealthy(): bool
+                {
+                    $check = $this->check();
+                    return $check['status'] === 'healthy';
+                }
             },
         ]);
     }

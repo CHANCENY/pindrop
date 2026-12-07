@@ -23,9 +23,7 @@ class RouteManager
      */
     public static function initialize(string|array|null $middleware_register = null): RouteProvider
     {
-        if (self::$routeProvider === null) {
-            self::$routeProvider = new RouteProvider($middleware_register);
-        }
+        self::$routeProvider ??= new RouteProvider($middleware_register);
         
         return self::$routeProvider;
     }

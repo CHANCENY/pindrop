@@ -14,11 +14,8 @@ use Simp\Pindrop\Plugin\PluginManager;
  */
 class MenuRenderer
 {
-    private MenuManager $menuManager;
-
-    public function __construct(MenuManager $menuManager)
+    public function __construct(private readonly MenuManager $menuManager)
     {
-        $this->menuManager = $menuManager;
     }
 
     /**
@@ -89,7 +86,7 @@ class MenuRenderer
                 // Final fallback: convert route name to path
                 return '/' . str_replace('.', '/', $routeName);
                 
-            } catch (\Exception $e) {
+            } catch (\Exception) {
                 // If route resolution fails, use fallback
                 return '/' . str_replace('.', '/', $routeName);
             }

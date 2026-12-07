@@ -16,18 +16,8 @@ use Simp\Pindrop\Logger\LoggerInterface;
  */
 class SchemaHandler
 {
-    private Database $database;
-    private ?LoggerInterface $logger;
-    private string $schemaPath;
-    
-    public function __construct(
-        Database $database,
-        ?LoggerInterface $logger = null,
-        string $schemaPath = __DIR__ . '/schema'
-    ) {
-        $this->database = $database;
-        $this->logger = $logger;
-        $this->schemaPath = $schemaPath;
+    public function __construct(private readonly Database $database, private readonly ?LoggerInterface $logger = null, private readonly string $schemaPath = __DIR__ . '/schema')
+    {
     }
     
     /**
@@ -333,7 +323,7 @@ class SchemaHandler
         return [
             'schema_path' => $this->schemaPath,
             'schema_files' => $this->getSchemaFiles(),
-            'available_tables' => array_map([$this, 'getTableNameFromFile'], $this->getSchemaFiles()),
+            'available_tables' => array_map($this->getTableNameFromFile(...), $this->getSchemaFiles()),
             'database_info' => $this->database->getConnectionInfo()
         ];
     }

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Testing - Pindrop</title>
+    <link rel="stylesheet" href="content.css">
+</head>
+<body>
+<main class="doc-wrap">
+    <div class="doc-badge">Development</div>
+    <h1>Testing</h1>
+    <p class="intro">The project uses PHPUnit 13 and runs on the PHP version declared by Composer, <code>^8.5</code>.</p>
+
+    <h2>Run the suite</h2>
+    <p>Install project dependencies, then run the test script from the repository root:</p>
+    <pre><code>composer install
+composer test</code></pre>
+    <p>You can also invoke PHPUnit directly:</p>
+    <pre><code>vendor/bin/phpunit
+vendor/bin/phpunit --filter MessageTest</code></pre>
+
+    <h2>Test layout and conventions</h2>
+    <ul>
+        <li>Put PHP tests under <code>tests/</code>, grouped by feature or layer.</li>
+        <li>Name test files with the <code>Test.php</code> suffix; the configured suite discovers these files.</li>
+        <li>Extend <code>PHPUnit\Framework\TestCase</code> and use descriptive test method names.</li>
+        <li>The test bootstrap loads Composer's autoloader. It does not initialize the web application, connect to MySQL, or start a session automatically.</li>
+        <li>Keep unit tests independent of database and environment state; use integration tests only when their required services are configured.</li>
+    </ul>
+
+    <h2>Warnings and deprecations</h2>
+    <p><code>phpunit.xml</code> enables <code>failOnAllIssues</code>. Warnings, notices, and deprecations raised by tests therefore fail the run rather than being silently accepted. Fix the cause instead of suppressing the report.</p>
+
+    <h2>PHP upgrades with Rector</h2>
+    <p><code>rector.php</code> targets PHP 8.5 and limits analysis to first-party framework and module sources. Preview proposed updates before applying them:</p>
+    <pre><code>vendor/bin/rector process --dry-run</code></pre>
+    <p>Rector's normal process command writes changes to source files. Review its diff and run the test suite afterward:</p>
+    <pre><code>vendor/bin/rector process
+composer test</code></pre>
+</main>
+</body>
+</html>

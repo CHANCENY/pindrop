@@ -78,9 +78,7 @@ function manualAddCacheContext(\CLIPrinter $printer, ...$values)
         }
     }
 
-    $subarray = array_slice($arguments, array_find_key($arguments, function ($item) {
-        return $item === '--data';
-    }) + 1);
+    $subarray = array_slice($arguments, array_find_key($arguments, fn($item) => $item === '--data') + 1);
 
     $processed = [];
 
@@ -115,9 +113,7 @@ function manualGetContext(\CLIPrinter $printer, ...$values) {
 
     $arguments = $values[1] ?? [];
 
-    $subarray = array_slice($arguments, array_find_key($arguments, function ($item) {
-        return $item === 'cache:get';
-    }) + 1);
+    $subarray = array_slice($arguments, array_find_key($arguments, fn($item) => $item === 'cache:get') + 1);
 
     $tag_names = [];
     $position = 0;
@@ -131,7 +127,7 @@ function manualGetContext(\CLIPrinter $printer, ...$values) {
         }
     }
 
-    $tag_names = array_map(function ($items) { return implode(" ", $items);}, $tag_names); 
+    $tag_names = array_map(fn($items) => implode(" ", $items), $tag_names); 
 
     $data = $cache->getContexts($tag_names);
 

@@ -15,12 +15,10 @@ use Simp\Pindrop\Services\EnvServiceProvider;
  */
 class PluginServiceProvider
 {
-    private EnvServiceProvider $envProvider;
     private ?\DI\Container $container = null;
     
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
     
     /**
@@ -36,7 +34,7 @@ class PluginServiceProvider
             'plugin.manager' => \DI\factory([self::class, 'buildPluginManager']),
             
             // Aliases for convenience
-            PluginManager::class => function(\DI\Container $c) { return $c->get('plugin.manager'); },
+            PluginManager::class => fn(\DI\Container $c) => $c->get('plugin.manager'),
         ];
 
         $builder->addDefinitions($definitions);

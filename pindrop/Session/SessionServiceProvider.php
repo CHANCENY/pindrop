@@ -26,11 +26,8 @@ use Simp\Pindrop\Services\EnvServiceProvider;
  */
 class SessionServiceProvider
 {
-    private EnvServiceProvider $envProvider;
-
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
 
     public function configureContainer(ContainerBuilder $builder): void
@@ -46,10 +43,7 @@ class SessionServiceProvider
              * countActiveSessions() or destroyUserSessions() without
              * duplicating the PDO setup.
              */
-            DatabaseSessionHandler::class => function () {
-                // createFromEnv() is idempotent — env vars are already set.
-                return DatabaseSessionHandler::createFromEnv();
-            },
+            DatabaseSessionHandler::class => DatabaseSessionHandler::createFromEnv(...),
 
             /**
              * Convenience alias.
@@ -60,20 +54,16 @@ class SessionServiceProvider
              * Session storage wrapper — wraps the static SessionStorage class
              * into a service so it can be injected and tested.
              */
-            'session.storage' => function () {
-                return new SessionStorage();
-            },
+            'session.storage' => fn() => new SessionStorage(),
 
             /**
              * Session configuration — useful to expose to plugins.
              */
-            'session.config' => function () {
-                return [
-                    'lifetime'    => (int)(ini_get('session.gc_maxlifetime') ?: 1440),
-                    'cookie_name' => session_name(),
-                    'backend'     => 'database',
-                ];
-            }
+            'session.config' => fn() => [
+                'lifetime'    => (int)(ini_get('session.gc_maxlifetime') ?: 1440),
+                'cookie_name' => session_name(),
+                'backend'     => 'database',
+            ]
             
         ]);
     }

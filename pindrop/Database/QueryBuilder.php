@@ -58,7 +58,7 @@ class QueryBuilder
     private readonly ?string $tableAlias;
 
     // ── Allowed operations for validation ───────────────────────────────────
-    private const ALLOWED_OPERATORS = [
+    private const array ALLOWED_OPERATORS = [
         '=',
         '!=',
         '<>',
@@ -75,7 +75,7 @@ class QueryBuilder
         'BETWEEN',
         'NOT BETWEEN'
     ];
-    private const ALLOWED_DIRECTIONS = ['ASC', 'DESC'];
+    private const array ALLOWED_DIRECTIONS = ['ASC', 'DESC'];
 
     public function __construct(
         private readonly string $table,
@@ -501,11 +501,9 @@ class QueryBuilder
     // ── SQL Compilation ──────────────────────────────────────────────────────
     private function compileSelect(): array
     {
-        $columns = implode(', ', array_map(function (string $col): string {
-            return $col === '*' || str_contains($col, '(') || str_contains($col, '.')
-                ? $col
-                : $this->quoteColumn($col);
-        }, $this->columns));
+        $columns = implode(', ', array_map(fn(string $col): string => $col === '*' || str_contains($col, '(') || str_contains($col, '.')
+            ? $col
+            : $this->quoteColumn($col), $this->columns));
 
         $sql = "SELECT $columns FROM " . $this->quotedBaseTable();
         $bindings = [];

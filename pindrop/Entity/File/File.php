@@ -42,8 +42,8 @@ class File
     private ?\DateTime $updatedAt = null;
     private ?\DateTime $deletedAt = null;
 
-    private DatabaseService $database;
-    private LoggerInterface $logger;
+    private readonly DatabaseService $database;
+    private readonly LoggerInterface $logger;
 
     // File status constants
     public const int STATUS_TEMPORARY = 0;
@@ -201,9 +201,9 @@ class File
      */
     private function insert(): bool
     {
-        $this->uuid = $this->uuid ?? $this->generateUuid();
-        $this->timestamp = $this->timestamp ?? time();
-        $this->createdAt = $this->createdAt ?? new \DateTime();
+        $this->uuid ??= $this->generateUuid();
+        $this->timestamp ??= time();
+        $this->createdAt ??= new \DateTime();
         $this->updatedAt = new \DateTime();
 
         $data = [
@@ -376,9 +376,7 @@ class File
 
         $files = $this->database->table('file_managed')->where('uid', '=', $uid)->whereNull('deleted_at')->orderBy('created_at', 'desc')->get();
 
-        return array_map(function ($fileData) {
-            return new self($fileData, $this->database, $this->logger);
-        }, $files);
+        return array_map(fn($fileData) => new self($fileData, $this->database, $this->logger), $files);
     }
 
     /**
@@ -397,9 +395,7 @@ class File
     {
         $files = $this->database->table('file_managed')->where('entity_type', '=', $entityType)->where('entity_id', '=', $entityId)->whereNull('deleted_at')->orderBy('created_at', 'desc')->get();
 
-        return array_map(function ($fileData) {
-            return new self($fileData, $this->database, $this->logger);
-        }, $files);
+        return array_map(fn($fileData) => new self($fileData, $this->database, $this->logger), $files);
     }
 
     /**
@@ -422,7 +418,7 @@ class File
         try {
 
             return $this->formatFileSize($this->filesize);
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             return $this->formatFileSize($this->filesize);
         }
     }

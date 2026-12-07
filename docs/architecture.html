@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Architecture - Pindrop</title>
+    <link rel="stylesheet" href="content.css">
+</head>
+<body>
+<main class="doc-wrap">
+    <div class="doc-badge">Core Concepts</div>
+    <h1>Framework Architecture</h1>
+    <p class="intro">Pindrop is a PHP 8.5+ application framework. The HTTP entrypoint, service container, and plugin manager work together to load the enabled features and dispatch each request.</p>
+
+    <h2>Request lifecycle</h2>
+    <ol>
+        <li><code>.htaccess</code> forwards public requests to <code>index.php</code>.</li>
+        <li><code>index.php</code> loads <code>bootstrap.inc</code>.</li>
+        <li>Bootstrap reads environment configuration and starts the PHP session. When database session setup is available, it registers <code>DatabaseSessionHandler</code> before starting the session.</li>
+        <li><code>ServiceProvider</code> builds the PHP-DI container and registers the core service providers.</li>
+        <li><code>PluginManager</code> discovers modules and loads configuration for installed and enabled plugins. Plugin services are registered after the container is built.</li>
+        <li>Enabled plugin routes and middleware are registered with the route provider.</li>
+        <li>The route provider dispatches the request, emits lifecycle events, and sends the response.</li>
+    </ol>
+
+    <pre><code>HTTP request
+  -> index.php
+  -> bootstrap.inc (environment, session, services, plugins)
+  -> RouteProvider (routes, middleware, request events)
+  -> controller
+  -> Response or Twig template
+  -> response events and HTTP response</code></pre>
+
+    <div class="callout warning">
+        <strong>Admin plugin dependency</strong>
+        <p>Current routing behavior redirects to <code>/docs</code> when the <code>admin</code> plugin is not enabled. The installation guide describes the built-in plugins and initial setup.</p>
+    </div>
+
+    <h2>Core subsystems</h2>
+    <table>
+        <thead><tr><th>Subsystem</th><th>Responsibility</th><th>Guide</th></tr></thead>
+        <tbody>
+            <tr><td>Service container</td><td>Builds and exposes shared framework services.</td><td><a href="?doc=services.html">Services</a></td></tr>
+            <tr><td>Plugin manager</td><td>Discovers modules and loads routes, services, middleware, menus, themes, and entity metadata.</td><td><a href="?doc=plugin-system.html">Plugin system</a></td></tr>
+            <tr><td>Routing</td><td>Registers named HTTP routes and dispatches requests to controllers.</td><td><a href="?doc=routing.html">Routing</a></td></tr>
+            <tr><td>Persistence</td><td>Provides database services, schema files, entities, and file storage.</td><td><a href="?doc=database.html">Database</a> · <a href="?doc=entities.html">Entities</a> · <a href="?doc=filesystem.html">File system</a></td></tr>
+            <tr><td>Events</td><td>Allows plugins to observe and participate in framework and entity lifecycle events.</td><td><a href="?doc=events.html">Events</a></td></tr>
+        </tbody>
+    </table>
+
+    <h2>Repository layout</h2>
+    <ul>
+        <li><code>core/</code> — installer and core bootstrapping code.</li>
+        <li><code>pindrop/</code> — framework services and runtime components.</li>
+        <li><code>modules/</code> — plugins/modules, including controllers and module-owned configuration.</li>
+        <li><code>config/sync/</code> — site configuration synchronized by the application.</li>
+        <li><code>themes/</code> — theme manifests, templates, and assets.</li>
+        <li><code>docs/</code> — this documentation site.</li>
+        <li><code>var/cache/</code> — generated production caches; do not edit generated files by hand.</li>
+    </ul>
+
+    <h2>Environment-specific behavior</h2>
+    <p>Development mode favors immediate visibility of code and plugin configuration changes. Production mode enables compiled-container and plugin-manifest caching; Twig template caching is also enabled by default in production. See <a href="?doc=configuration.html">Configuration</a> and <a href="?doc=caching.html">Caching</a> before deploying.</p>
+</main>
+</body>
+</html>

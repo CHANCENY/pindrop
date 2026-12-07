@@ -42,13 +42,13 @@ class Route
         // If it's a string, create instance
         if (is_string($controller_class)) {
             // Check for @ syntax and extract class only
-            if (strpos($controller_class, '@') !== false) {
+            if (str_contains($controller_class, '@')) {
                 $list = explode('@', $controller_class);
                 $controller_class = $list[0];
             }
             
             // Check for :: syntax and extract class only
-            if (strpos($controller_class, '::') !== false) {
+            if (str_contains($controller_class, '::')) {
                 $list = explode('::', $controller_class);
                 $controller_class = $list[0];
             }

@@ -6,13 +6,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 class Url
 {
-    protected RouteProvider $routeProvider;
-    protected Request $request;
-
-    public function __construct(RouteProvider $routeProvider, Request $request)
+    public function __construct(protected RouteProvider $routeProvider, protected Request $request)
     {
-        $this->routeProvider = $routeProvider;
-        $this->request = $request;
     }
 
     public function buildFromRouteName(string $name, array $params = [], bool $absolute = false)

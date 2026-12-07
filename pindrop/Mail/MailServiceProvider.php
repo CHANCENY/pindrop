@@ -15,11 +15,8 @@ use Simp\Pindrop\Services\EnvServiceProvider;
  */
 class MailServiceProvider
 {
-    private EnvServiceProvider $envProvider;
-    
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
     
     /**
@@ -32,10 +29,10 @@ class MailServiceProvider
             'mail.config' => \DI\factory([self::class, 'buildMailConfig']),
             
             // Mail manager
-            'mail.manager' => function(\DI\Container $c) { return new MailManager($c->get('mail.config'), $c->get('logger'), $c->get('env.services'), $c); },
+            'mail.manager' => fn(\DI\Container $c) => new MailManager($c->get('mail.config'), $c->get('logger'), $c->get('env.services'), $c),
             
             // Aliases for convenience
-            MailManager::class => function(\DI\Container $c) { return $c->get('mail.manager'); },
+            MailManager::class => fn(\DI\Container $c) => $c->get('mail.manager'),
         ];
         
         $builder->addDefinitions($definitions);

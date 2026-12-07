@@ -10,12 +10,10 @@ use Simp\Pindrop\Services\EnvServiceProvider;
 
 class CacheServiceProvider
 {
-     private EnvServiceProvider $envProvider;
-    private ?\DI\Container $container = null;
+     private ?\DI\Container $container = null;
     
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
     
     /**

@@ -15,12 +15,10 @@ use Simp\Pindrop\Services\EnvServiceProvider;
  */
 class TwigServiceProvider
 {
-    private EnvServiceProvider $envProvider;
     private ?\DI\Container $container = null;
     
-    public function __construct(EnvServiceProvider $envProvider)
+    public function __construct(private readonly EnvServiceProvider $envProvider)
     {
-        $this->envProvider = $envProvider;
     }
     
     /**
@@ -33,11 +31,11 @@ class TwigServiceProvider
             'twig.config' => \DI\factory([self::class, 'buildTwigConfig']),
             
             // Twig engine
-            'twig.engine' => function(\DI\Container $c) { return new TwigEngine($c->get('theme.manager'), \Simp\Pindrop\Services\EnvServiceProvider::getInstance(), $c); },
+            'twig.engine' => fn(\DI\Container $c) => new TwigEngine($c->get('theme.manager'), \Simp\Pindrop\Services\EnvServiceProvider::getInstance(), $c),
             
             // Aliases for convenience
-            TwigEngine::class => function(\DI\Container $c) { return $c->get('twig.engine'); },
-            'twig' => function(\DI\Container $c) { return $c->get('twig.engine'); },
+            TwigEngine::class => fn(\DI\Container $c) => $c->get('twig.engine'),
+            'twig' => fn(\DI\Container $c) => $c->get('twig.engine'),
             'library' => fn(Container $c) => new LibraryAssets($c->get('database')),
         ];
 

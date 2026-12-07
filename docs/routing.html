@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Routing - Pindrop</title>
+    <link rel="stylesheet" href="content.css">
+</head>
+<body>
+<main class="doc-wrap">
+    <div class="doc-badge">Core Concepts</div>
+    <h1>Routing</h1>
+    <p class="intro">Routes are declared by plugins, collected during bootstrap, and dispatched through Pindrop's route provider.</p>
+
+    <h2>Declare a route</h2>
+    <p>Plugin routes are defined in <code>routing.yml</code>. Each YAML key is a route name; a route supplies a path, allowed methods, and a controller reference.</p>
+    <pre><code>catalog.item:
+  path: '/catalog/[id:int]'
+  methods: ['GET']
+  defaults:
+    _controller: 'Simp\Pindrop\Modules\catalog\src\Controller\ItemController::show'
+  requirements:
+    _permission: ['user', 'admin']</code></pre>
+    <p>Path placeholders use the <code>[name:type]</code> form. The plugin-system guide documents route YAML, middleware, and permissions in more detail.</p>
+
+    <h2>HTTP methods</h2>
+    <p>The route provider supports <code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>, <code>OPTIONS</code>, and <code>ANY</code>. Use the narrowest method set that matches the operation.</p>
+
+    <h2>Generate a URL</h2>
+    <p>Use a route's machine name and supply values for any path placeholders:</p>
+    <pre><code>use Simp\Pindrop\Routing\Url;
+
+$itemUrl = Url::generate('catalog.item', ['id' => 42]);
+$absoluteUrl = Url::generate('catalog.item', ['id' => 42], true);</code></pre>
+    <p>Additional parameters are encoded as a query string. A missing route name raises <code>InvalidArgumentException</code>; keep route names in sync with plugin configuration.</p>
+
+    <h2>Route inspection</h2>
+    <p><code>RouteManager</code> exposes helpers for inspecting registered routes:</p>
+    <pre><code>use Simp\Pindrop\Routing\RouteManager;
+
+$allRoutes = RouteManager::getAllRoutes();
+$route = RouteManager::getRoute('catalog.item');
+$exists = RouteManager::hasRoute('catalog.item');</code></pre>
+
+    <h2>Middleware and access checks</h2>
+    <p>Enabled plugins contribute middleware during bootstrap. The admin plugin's authentication middleware evaluates route permission requirements. See <a href="?doc=plugin-system.html">Plugin System</a> for middleware declarations and <a href="?doc=auth.html">Authentication</a> for access behavior.</p>
+
+    <h2>CSRF protection</h2>
+    <p>When <code>CSRF_TOKEN_SECRET</code> is configured, the route provider validates non-AJAX <code>POST</code> requests. Form submissions must include <code>_csrf_token</code>; JSON submissions may include the same field in the JSON body. For HTML documents beginning with a doctype, Pindrop injects the hidden field into POST forms in the response. Integrations returning other content types should provide the token themselves.</p>
+
+    <h2>Response lifecycle</h2>
+    <p>The framework emits request and response events around dispatch, applies standard response headers, and sends the response. See <a href="?doc=events.html">Events</a> for the available lifecycle hooks and <a href="?doc=controllers.html">Controllers</a> for response construction.</p>
+</main>
+</body>
+</html>

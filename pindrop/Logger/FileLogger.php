@@ -15,12 +15,6 @@ use RuntimeException;
  */
 class FileLogger implements LoggerInterface
 {
-    private string $logFile;
-    private string $dateFormat;
-    private int $maxFileSize;
-    private int $maxFiles;
-    private bool $enabled;
-    
     /**
      * Create a new file logger
      *
@@ -31,18 +25,12 @@ class FileLogger implements LoggerInterface
      * @param bool $enabled Whether logging is enabled
      */
     public function __construct(
-        string $logFile,
-        string $dateFormat = 'Y-m-d H:i:s',
-        int $maxFileSize = 10485760, // 10MB
-        int $maxFiles = 5,
-        bool $enabled = true
+        private readonly string $logFile,
+        private readonly string $dateFormat = 'Y-m-d H:i:s',
+        private readonly int $maxFileSize = 10485760, // 10MB
+        private readonly int $maxFiles = 5,
+        private bool $enabled = true
     ) {
-        $this->logFile = $logFile;
-        $this->dateFormat = $dateFormat;
-        $this->maxFileSize = $maxFileSize;
-        $this->maxFiles = $maxFiles;
-        $this->enabled = $enabled;
-        
         // Ensure log directory exists
         $this->ensureLogDirectory();
     }
@@ -317,12 +305,36 @@ class FileLogger implements LoggerInterface
     }
     
     /**
-     * Clear the log file
+     * Clear the active log file and all rotated copies.
+     *
+     * @throws RuntimeException If a log file cannot be removed
      */
     public function clearLog(): void
     {
-        if (file_exists($this->logFile)) {
-            unlink($this->logFile);
+        $directory = dirname($this->logFile);
+        if (!is_dir($directory)) {
+            return;
+        }
+
+        $files = [$this->logFile];
+        $rotationPrefix = basename($this->logFile) . '.';
+        foreach (new \DirectoryIterator($directory) as $entry) {
+            $name = $entry->getFilename();
+            $suffix = substr($name, strlen($rotationPrefix));
+
+            if (
+                str_starts_with($name, $rotationPrefix)
+                && $suffix !== ''
+                && ctype_digit($suffix)
+            ) {
+                $files[] = $entry->getPathname();
+            }
+        }
+
+        foreach (array_unique($files) as $file) {
+            if ((file_exists($file) || is_link($file)) && !unlink($file)) {
+                throw new RuntimeException("Failed to clear log file: {$file}");
+            }
         }
     }
     

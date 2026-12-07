@@ -506,10 +506,8 @@ class CLIPrinter
 
         $suffix = sprintf(' %3d%%', $percent) . ($label !== '' ? ' ' . $label : '');
 
-        if ($width === null) {
-            // terminal width - suffix - 1 spare column (avoids line wrapping)
-            $width = $this->getTerminalWidth() - mb_strlen($suffix) - 1;
-        }
+        // terminal width - suffix - 1 spare column (avoids line wrapping)
+        $width ??= $this->getTerminalWidth() - mb_strlen($suffix) - 1;
         $width = max(10, $width);                     // never let the bar get too small
 
         $filled = (int) round($ratio * $width);

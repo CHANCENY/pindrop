@@ -33,13 +33,9 @@ class CurrentUser
     private ?array $user_data = null;
 
     private ?User $user = null;
-    private DatabaseService $db;
-    private LoggerInterface $logger;
 
-    public function __construct(DatabaseService $db, LoggerInterface $logger)
+    public function __construct(private readonly DatabaseService $db, private readonly LoggerInterface $logger)
     {
-        $this->db = $db;
-        $this->logger = $logger;
     }
 
     // Getters and Setters
@@ -425,7 +421,7 @@ class CurrentUser
     public function extendSession(int $minutes = 30): bool
     {
         $this->lastActivity = new DateTime();
-        $this->expiresAt = (new DateTime())->add(new DateInterval("PT{$minutes}M"));
+        $this->expiresAt = new DateTime()->add(new DateInterval("PT{$minutes}M"));
         return $this->update();
     }
 
@@ -546,7 +542,7 @@ class CurrentUser
                 $session->setSessionId($sessionId);
                 $session->setIpAddress($request->getClientIp());
                 $session->setUserAgent($request->headers->get('User-Agent'));
-                $session->setExpiresAt((new DateTime())->add(new DateInterval('PT24H')));
+                $session->setExpiresAt(new DateTime()->add(new DateInterval('PT24H')));
                 $session->setUser($user);
                 $session->setUserData($user->toArray());
 

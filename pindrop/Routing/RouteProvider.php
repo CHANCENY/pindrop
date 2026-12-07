@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
  */
 class RouteProvider
 {
-    private Route $router;
+    private readonly Route $router;
     private array $routes = [];
 
     public function __construct(string|array|null $middleware_register = null)

@@ -3,6 +3,7 @@ vendor
 sites
 .env
 .logs/reports.log
+.phpunit.cache/
 
 # DI container compilation cache
 var/cache/di/

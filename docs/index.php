@@ -13,7 +13,7 @@ $document_filename = $_GET["doc"] ?? "welcome.html";
 
 // Prevent directory traversal
 $requested = realpath(__DIR__ . '/' . basename($document_filename));
-if (!$requested || strpos($requested, realpath(__DIR__)) !== 0 || !file_exists($requested)) {
+if (!$requested || !str_starts_with($requested, realpath(__DIR__)) || !file_exists($requested)) {
     $document_filename = "not-found.html";
 } else {
     $document_filename = basename($requested);
@@ -25,9 +25,16 @@ $nav = [
         ['file' => 'welcome.html',       'label' => 'Welcome',         'icon' => '👋'],
         ['file' => 'installation.html',  'label' => 'Installation',    'icon' => '⚙️'],
         ['file' => 'quickstart.html',    'label' => 'Quick Start',     'icon' => '🚀'],
+        ['file' => 'configuration.html', 'label' => 'Configuration',   'icon' => '🔧'],
+        ['file' => 'performance.html',   'label' => 'Production Tuning','icon' => '📈'],
+        ['file' => 'testing.html',       'label' => 'Testing',         'icon' => '🧪'],
     ],
     'Core Concepts' => [
+        ['file' => 'architecture.html',  'label' => 'Architecture',    'icon' => '🏗️'],
         ['file' => 'plugin-system.html', 'label' => 'Plugin System',   'icon' => '🧩'],
+        ['file' => 'plugins.html',       'label' => 'Plugin Management','icon' => '📦'],
+        ['file' => 'services.html',      'label' => 'Services',        'icon' => '🔌'],
+        ['file' => 'routing.html',       'label' => 'Routing',         'icon' => '🛣️'],
         ['file' => 'controllers.html',   'label' => 'Controllers',     'icon' => '🎮'],
         ['file' => 'theming.html',       'label' => 'Theming',         'icon' => '🎨'],
         ['file' => 'forms.html',         'label' => 'Forms',           'icon' => '📋'],
@@ -36,6 +43,7 @@ $nav = [
     'Data Layer' => [
         ['file' => 'database.html',      'label' => 'Database',        'icon' => '🗄️'],
         ['file' => 'entities.html',      'label' => 'Entities',        'icon' => '📦'],
+        ['file' => 'caching.html',       'label' => 'Caching',         'icon' => '⚡'],
         ['file' => 'filesystem.html',    'label' => 'File System',     'icon' => '📁'],
     ],
     'Users & Auth' => [

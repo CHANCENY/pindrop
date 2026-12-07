@@ -38,7 +38,7 @@ class Installer
                 }
 
                 // Parse KEY=VALUE format
-                if (strpos($line, '=') !== false) {
+                if (str_contains($line, '=')) {
                     [$key, $value] = explode('=', $line, 2);
                     $this->envExample[trim($key)] = $this->decodeExampleValue(trim($value));
                 }

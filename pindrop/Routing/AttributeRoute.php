@@ -10,20 +10,20 @@ class AttributeRoute implements AttributeRouteInterface
 {
 
     private array $route = [];
-    private ?string $route_name;
+    private readonly ?string $route_name;
 
     public function __construct(string $path, string|array $method,  ...$options)
     {
         
         $allowed_method = ['post', 'get', 'put', 'delete', 'options','patch'];
-        $this->route_name = isset($options['name']) ? $options['name'] : null;
+        $this->route_name = $options['name'] ?? null;
         if (empty($this->route_name)) {
             throw new \Exception("Route name not given, ($path)");
         }
 
         $this->route['path'] = $path;
         $this->route['methods'] = is_array($method) ? 
-        (!array_intersect(array_map('strtolower',$method),$allowed_method) ? [] : $method) : 
+        (!array_intersect(array_map(strtolower(...),$method),$allowed_method) ? [] : $method) : 
         (in_array(strtolower($method),$allowed_method) ? [$method] : []);
 
         if (!isset($options['controller'])) {

@@ -102,12 +102,12 @@ session_start();
 if (file_exists(__DIR__ . '/.env')) {
     $lines = file(__DIR__ . '/.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
-        if (strpos($line, '#') === 0) {
+        if (str_starts_with($line, '#')) {
             continue;
         }
         
-        if (strpos($line, '=') !== false) {
-            list($key, $value) = explode('=', $line, 2);
+        if (str_contains($line, '=')) {
+            [$key, $value] = explode('=', $line, 2);
             putenv(trim($key) . '=' . trim($value));
             $_ENV[trim($key)] = trim($value);
             $_SERVER[trim($key)] = trim($value);
@@ -263,7 +263,7 @@ function appEvents(): EventsManager
 {
     global $eventsManager;
     global $pluginManager;
-    return $eventsManager ? $eventsManager : new EventsManager($pluginManager);
+    return $eventsManager ?: new EventsManager($pluginManager);
 }
 
 /**

@@ -15,7 +15,7 @@ use Simp\Pindrop\Settings\Setting;
 use Simp\Pindrop\Settings\Settings;
 
 
-class User
+class User implements \Stringable
 {
     // Status constants
     const STATUS_ACTIVE = 'active';
@@ -91,14 +91,8 @@ class User
     private ?\DateTime $updatedAt = null;
     private ?\DateTime $deletedAt = null;
 
-    private ?DatabaseService $database = null;
-    private ?LoggerInterface $logger = null;
-
-    public function __construct(array $data = [], ?DatabaseService $database = null, ?LoggerInterface $logger = null)
+    public function __construct(array $data = [], private readonly ?DatabaseService $database = null, private readonly ?LoggerInterface $logger = null)
     {
-        $this->database = $database;
-        $this->logger = $logger;
-
         if (!empty($data)) {
             $this->fromArray($data);
         }
@@ -317,8 +311,8 @@ class User
     // Private CRUD methods
     private function insert(): bool
     {
-        $this->uuid = $this->uuid ?? $this->generateUuid();
-        $this->createdAt = $this->createdAt ?? new \DateTime();
+        $this->uuid ??= $this->generateUuid();
+        $this->createdAt ??= new \DateTime();
         $this->updatedAt = new \DateTime();
 
         // Auto-generate full name if not set
@@ -691,7 +685,7 @@ class User
         try {
             $pluginManager = \getAppContainer()->get('plugin.manager');
             return array_keys($pluginManager->getRolePermissions($this->role ?? 'user'));
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             // Fallback when container is not ready (e.g. during install/tests).
             return match ($this->role) {
                 self::ROLE_ADMIN     => [

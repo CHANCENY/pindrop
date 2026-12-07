@@ -14,15 +14,11 @@ use Simp\Pindrop\Plugin\PluginManager;
  */
 class MenuManager
 {
-    private PluginManager $pluginManager;
-    private Container $container;
     private array $menus = [];
     private array $sortedMenus = [];
 
-    public function __construct(PluginManager $pluginManager, Container $container)
+    public function __construct(private readonly PluginManager $pluginManager, private readonly Container $container)
     {
-        $this->pluginManager = $pluginManager;
-        $this->container = $container;
         $this->initializeMenus();
         $menu = \appEvents()->invokeEvents(Events::MENUS_LOADED, [&$this]);
     }
@@ -93,9 +89,7 @@ class MenuManager
         $permissions = $menuConfig['permissions'] ?? [];
 
         // Handle legacy structure
-        if ($requiredRoles === null) {
-            $requiredRoles = $menuConfig['attributes']['role'] ?? null;
-        }
+        $requiredRoles ??= $menuConfig['attributes']['role'] ?? null;
 
         // So we validate again permissions first if available.
         if (!empty($permissions)) {
@@ -137,9 +131,7 @@ class MenuManager
             $weight = $menu['attributes']['weight'] ?? 999;
             $title = $menu['title'];
 
-            if (!isset($grouped[$group])) {
-                $grouped[$group] = [];
-            }
+            $grouped[$group] ??= [];
 
             $grouped[$group][$menuId] = [
                 'weight' => $weight,
@@ -158,9 +150,7 @@ class MenuManager
             });
 
             // Extract just the menu data
-            $grouped[$group] = array_map(function ($item) {
-                return $item['menu'];
-            }, $menus);
+            $grouped[$group] = array_map(fn($item) => $item['menu'], $menus);
         }
 
         $this->sortedMenus = $grouped;
@@ -208,7 +198,7 @@ class MenuManager
                 $user = $this->container->get('current_user');
                 return $user?->getUser()?->getRole() ?? null;
             }
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             // User not available
         }
 
@@ -226,7 +216,7 @@ class MenuManager
                 $user = $this->container->get('current_user');
                 return $user?->getUser()?->getPermissions() ?? [];
             }
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             // User not available
         }
 

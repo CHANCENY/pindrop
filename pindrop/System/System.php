@@ -11,11 +11,11 @@ use ZipArchive;
 
 class System
 {
-    private const RELEASES_URL = 'https://api.github.com/repos/CHANCENY/pindrop/tags';
-    private const DOWNLOAD_URL = 'https://github.com/CHANCENY/pindrop/archive/refs/tags/%s.zip';
-    private const MAX_ARCHIVE_SIZE = 536870912;
-    private const MAX_UNPACKED_SIZE = 1073741824;
-    private const MAX_ARCHIVE_ENTRIES = 50000;
+    private const string RELEASES_URL = 'https://api.github.com/repos/CHANCENY/pindrop/tags';
+    private const string DOWNLOAD_URL = 'https://github.com/CHANCENY/pindrop/archive/refs/tags/%s.zip';
+    private const int MAX_ARCHIVE_SIZE = 536870912;
+    private const int MAX_UNPACKED_SIZE = 1073741824;
+    private const int MAX_ARCHIVE_ENTRIES = 50000;
 
     private string $version = 'unknown';
     private ?string $lastBackupDirectory = null;
@@ -398,7 +398,6 @@ class System
         $response = curl_exec($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $error = curl_error($handle);
-        curl_close($handle);
 
         if (!\is_string($response) || $status < 200 || $status >= 300) {
             throw new RuntimeException(
@@ -502,7 +501,6 @@ class System
         $result = curl_exec($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $error = curl_error($handle);
-        curl_close($handle);
         fclose($file);
 
         if ($result === false || $status < 200 || $status >= 300 || $downloadedBytes === 0) {
@@ -720,13 +718,7 @@ class System
 
         foreach (['pindrop', 'themes', 'modules', 'cli', 'docs'] as $directory) {
             $prefix = $root . '/' . $directory . '/';
-            $hasDirectory = false;
-            foreach ($paths as $archivePath => $_) {
-                if (str_starts_with($archivePath, $prefix)) {
-                    $hasDirectory = true;
-                    break;
-                }
-            }
+            $hasDirectory = array_any($paths, fn($_, $archivePath) => str_starts_with($archivePath, $prefix));
             if (!$hasDirectory) {
                 throw new RuntimeException("The release archive is missing the $directory directory.");
             }

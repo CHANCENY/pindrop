@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Caching - Pindrop</title>
+    <link rel="stylesheet" href="content.css">
+</head>
+<body>
+<main class="doc-wrap">
+    <div class="doc-badge">Operations</div>
+    <h1>Caching</h1>
+    <p class="intro">Pindrop has separate caches for dependency injection, plugin manifests, Twig templates, and database-backed cache contexts. Their invalidation paths are different.</p>
+
+    <h2>Environment behavior</h2>
+    <table>
+        <thead><tr><th>Cache</th><th>Default behavior</th><th>Location</th></tr></thead>
+        <tbody>
+            <tr><td>Compiled DI container</td><td>Enabled when <code>APP_ENV=production</code>.</td><td><code>var/cache/di/</code></td></tr>
+            <tr><td>Plugin YAML manifest</td><td>Enabled when <code>APP_ENV=production</code>; plugin state changes invalidate it.</td><td><code>var/cache/plugins/manifest.php</code></td></tr>
+            <tr><td>Twig templates</td><td>Enabled in production by default; <code>TWIG_CACHE</code> can override the default.</td><td><code>var/cache/twig/</code></td></tr>
+            <tr><td>Database cache contexts</td><td>Stored in the <code>system_caching_contexts</code> table.</td><td>Database</td></tr>
+        </tbody>
+    </table>
+    <p><code>CACHE_DIR</code> changes the base directory for the compiled container, plugin manifest, and default Twig cache path. <code>TWIG_CACHE_PATH</code> can set a dedicated Twig path.</p>
+
+    <h2>After a production deployment</h2>
+    <p>Service definitions are compiled for production. Clear the compiled container after changing service definitions:</p>
+    <pre><code>php -r "require 'vendor/autoload.php'; echo \Simp\Pindrop\Services\ServiceProvider::clearContainerCache();"</code></pre>
+    <p>Changes to plugin manifests may require removing the generated <code>var/cache/plugins/manifest.php</code> so the manager can rebuild it. Clear Twig's generated cache when required by the deployment; its default path is <code>var/cache/twig/</code>. Do not edit generated cache files directly.</p>
+
+    <h2>Database cache contexts</h2>
+    <p>The <code>cache</code> service stores tagged values in <code>system_caching_contexts</code>. Its public operations include <code>set()</code>, <code>getContexts()</code>, <code>has()</code>, <code>delete()</code>, and <code>clear()</code>. Prefer deleting a specific tag rather than clearing all cache contexts.</p>
+    <pre><code>$cache = app('cache');
+$cache->set('catalog.summary', -1, $summary);
+$cachedValues = $cache->getContexts('catalog.summary');
+$cache->delete('catalog.summary');</code></pre>
+    <div class="callout warning">
+        <strong>Expiration behavior</strong>
+        <p>Use <code>-1</code> for no-expiration cache entries. The current finite-expiration implementation should be treated with caution: review <code>Cache::set()</code> before relying on time-based expiry in production.</p>
+    </div>
+
+    <h2>Development</h2>
+    <p>Use <code>APP_ENV=development</code> while changing services or plugin YAML so the production manifest and container compilation do not hide edits. See <a href="?doc=configuration.html">Configuration</a> for environment variables and <a href="?doc=architecture.html">Architecture</a> for the request lifecycle.</p>
+</main>
+</body>
+</html>

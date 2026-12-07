@@ -14,7 +14,7 @@ use Simp\Pindrop\Templating\TwigEngine;
  * Base controller class implementing the ControllerBaseInterface.
  * Provides common functionality for all controllers.
  */
-class ControllerBase implements ControllerBaseInterface
+class ControllerBase implements ControllerBaseInterface, \Stringable
 {
     protected TwigEngine $twig;
     
