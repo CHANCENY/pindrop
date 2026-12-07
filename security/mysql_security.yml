@@ -1,0 +1,21 @@
+# Add MySQL security rules here regex expressions to check for SQL injection, XSS, and other common vulnerabilities.
+rules:
+  - name: "SQL Injection"
+    description: "Detects potential SQL injection patterns in MySQL queries."
+    pattern: "/(?i)(union select|select .* from .* where .* = '.*'|or 1=1|--|#)/i"
+    severity: "high"
+
+  - name: "XSS Vulnerability"
+    description: "Detects potential XSS patterns in MySQL queries."
+    pattern: "~(<script>|</script>|javascript:|onerror=|onload=)~i"
+    severity: "medium"
+
+  - name: "Unsafe Function Usage"
+    description: "Detects usage of unsafe MySQL functions that may lead to vulnerabilities."
+    pattern: "/(?i)(mysql_query|mysql_exec|eval\\(|exec\\(|system\\()/i"
+    severity: "high"
+
+  - name: "Unescaped Input"
+    description: "Detects unescaped input in MySQL queries that may lead to SQL injection."
+    pattern: "/(?i)(\\$\\w+\\s*\\.\\s*['\"].*['\"])/"
+    severity: "high"
