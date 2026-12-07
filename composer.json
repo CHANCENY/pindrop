@@ -42,7 +42,8 @@
         "symfony/mime": "^8.0",
         "symfony/yaml": "^7.2",
         "twig/twig": "^3.0",
-        "wikimedia/composer-merge-plugin": "^2.1"
+        "wikimedia/composer-merge-plugin": "^2.1",
+        "simp/multiform": "^1.0"
     },
     "scripts": {
         "post-install-cmd": [

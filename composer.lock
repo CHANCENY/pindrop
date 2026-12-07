@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "449ec359e48b020f6b37e3a7a4657c91",
+    "content-hash": "50d54a39b2a02b0dda90dbd50c998235",
     "packages": [
         {
             "name": "brick/math",
@@ -2333,6 +2333,48 @@
                 "source": "https://github.com/shuchkin/simplexlsxgen/tree/1.5.17"
             },
             "time": "2026-05-03T13:04:04+00:00"
+        },
+        {
+            "name": "simp/multiform",
+            "version": "v1.0.3",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/CHANCENY/multiform.git",
+                "reference": "e919f49c2ca467d9169e0a0282c355f2d81c117d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/CHANCENY/multiform/zipball/e919f49c2ca467d9169e0a0282c355f2d81c117d",
+                "reference": "e919f49c2ca467d9169e0a0282c355f2d81c117d",
+                "shasum": ""
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^13.4",
+                "rector/rector": "^2.8",
+                "symfony/var-dumper": "^8.1"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Simp\\Multiform\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Chance Nyasulu",
+                    "email": "nyasuluchance6@gmail.com"
+                }
+            ],
+            "description": "This is php library for build multi steps forms from assoc array",
+            "support": {
+                "issues": "https://github.com/CHANCENY/multiform/issues",
+                "source": "https://github.com/CHANCENY/multiform/tree/v1.0.3"
+            },
+            "time": "2026-12-01T06:55:32+00:00"
         },
         {
             "name": "simp/router",
