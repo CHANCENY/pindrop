@@ -807,4 +807,18 @@ class File
         $this->status = self::STATUS_TEMPORARY;
         return $this->save();
     }
+
+    public static function getFiles(int $limit, int $page, string $search, mixed $database): array
+    {
+        $query = $database->table('file_managed')->whereNull('deleted_at');
+
+        if ($search !== '') {
+            $query->where('filename', 'LIKE', '%' . $search . '%');
+        }
+
+        $offset = ($page - 1) * $limit;
+        $filesData = $query->orderBy('created_at', 'desc')->limit($limit)->offset($offset)->get();
+
+        return array_map(fn($fileData) => new self($fileData, $database), $filesData);
+    }
 }

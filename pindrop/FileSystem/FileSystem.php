@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 class FileSystem implements FileSystemInterface
 {
     private array $registeredWrappers;
-    private array $extensions;
+    public array $extensions;
 
     public function __construct(private array $config = [], private readonly ?LoggerInterface $logger = null)
     {
@@ -296,7 +296,7 @@ class FileSystem implements FileSystemInterface
         try {
             // Validate upload
             $validation = $this->validateUpload($file, $options['allowed_types'] ?? [], $options['max_size'] ?? null);
-
+           
             if (!$validation['valid']) {
                 return [
                     'success' => false,
@@ -381,7 +381,13 @@ class FileSystem implements FileSystemInterface
         // Check file type
         if (!empty($allowedTypes)) {
             $extension = strtolower($this->extension($file['name']));
-            if (!in_array($extension, $allowedTypes) && !in_array('.' . $extension, $allowedTypes)) {
+            if (in_array("*", $allowedTypes)) {
+                return [
+                    'valid' => true,
+                    'message' => "done"
+                ];
+            }
+            elseif (!in_array($extension, $allowedTypes) && !in_array('.' . $extension, $allowedTypes)) {
                 $errors[] = "File type '{$extension}' is not allowed. Allowed types: " . implode(', ', $allowedTypes);
             }
         }

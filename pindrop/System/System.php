@@ -441,7 +441,7 @@ class System
             CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_USERAGENT => 'Pindrop-System-Updater',
             CURLOPT_FAILONERROR => true,
-            CURLOPT_NOPROGRESS => true,
+            CURLOPT_NOPROGRESS => false,
             CURLOPT_XFERINFOFUNCTION => function (
                 $curl,
                 float $downloadTotal,
@@ -469,8 +469,7 @@ class System
                             $this->formatBytes($downloaded) . ' / ' . $this->formatBytes($downloadTotal)
                         );
                     }
-                } 
-                elseif ($downloaded - $lastUnknownSizeUpdate >= 1048576) {
+                } elseif ($downloaded - $lastUnknownSizeUpdate >= 1048576) {
                     $lastUnknownSizeUpdate = $downloaded;
                     $this->reportProgress(
                         $progress,

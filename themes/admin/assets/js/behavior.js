@@ -419,7 +419,6 @@ class Behaviour {
     const modal = document.createElement("div");
     modal.className = "dialog-modal";
     modal.style.maxWidth = width + "px";
-
     modal.innerHTML = `
     <div class="dialog-header">
       <span class="dialog-title">Loading...</span>
@@ -427,6 +426,14 @@ class Behaviour {
     </div>
     <div class="dialog-content">Loading...</div>
   `;
+
+  console.log(options)
+    const attributes = options?.options || [];
+    attributes.forEach((value)=>{
+       const name = Object.keys(value)[0];
+       const v = Object.values(value)[0];
+       modal.setAttribute(name, v);
+    })
 
     document.body.appendChild(overlay);
     document.body.appendChild(modal);

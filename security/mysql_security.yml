@@ -1,8 +1,44 @@
-# Add MySQL security rules here regex expressions to check for SQL injection, XSS, and other common vulnerabilities.
+# Add MySQL security rules here as PHP PCRE expressions.
+# These are request-input heuristics, not substitutes for parameterized queries.
 rules:
-  - name: "SQL Injection"
-    description: "Detects potential SQL injection patterns in MySQL queries."
-    pattern: "/(?i)(union select|select .* from .* where .* = '.*'|or 1=1|--|#)/i"
+  - name: "SQL Injection - UNION"
+    description: "Detects UNION-based SQL injection."
+    pattern: ~(?i)\bunion(?:\s+all)?(?:\s+distinct)?\s+select\b~i
+    severity: "high"
+
+  - name: "SQL Injection - Boolean Tautology"
+    description: "Detects common always-true and always-false boolean expressions."
+    pattern: ~(?i)(?:['"]\s*(?:or|and)\s*['"]?\s*(?:true|false|\d+)\s*(?:=|<>)\s*(?:true|false|\d+)|\b(?:or|and)\b\s+(?:['"]?\d+['"]?\s*(?:=|<>|!=|like)\s*['"]?\d+['"]?|['"][^'"]+['"]\s*(?:=|like)\s*['"][^'"]+['"]))~i
+    severity: "high"
+
+  - name: "SQL Injection - Quoted Tautology"
+    description: "Detects quoted always-true expressions."
+    pattern: ~(?i)\b(?:or|and)\b\s+(?:'[^']*'\s*=\s*'[^']*'|"[^"]*"\s*=\s*"[^"]*"|true\b|false\b)~i
+    severity: "high"
+
+  - name: "SQL Injection - Stacked Queries and Comments"
+    description: "Detects stacked statements and SQL comment syntax."
+    pattern: ~(?i)(?:;\s*(?:select|insert|update|delete|drop|alter|create|truncate|replace|merge|exec|execute)\b|(?:--(?:\s|$)|/\*|\*/|#\s))~i
+    severity: "high"
+
+  - name: "SQL Injection - Time-Based Functions"
+    description: "Detects common time-delay SQL injection functions."
+    pattern: ~(?i)\b(?:sleep|benchmark|pg_sleep)\s*\(|\bwaitfor\s+delay\b~i
+    severity: "high"
+
+  - name: "SQL Injection - Database Enumeration"
+    description: "Detects attempts to access database metadata or read/write server files."
+    pattern: ~(?i)\binformation_schema\b|\b(?:load_file|sys_eval|sys_exec|xp_cmdshell)\s*\(|\binto\s+(?:outfile|dumpfile)\b~i
+    severity: "high"
+
+  - name: "SQL Injection - Encoded or Constructed Payload"
+    description: "Detects hexadecimal values and SQL string-building functions."
+    pattern: ~(?i)0x[0-9a-f]{2,}\b|\b(?:char|chr|concat|group_concat)\s*\(~i
+    severity: "medium"
+
+  - name: "SQL Injection - Dangerous Query Keywords"
+    description: "Detects dangerous statement keywords in untrusted input."
+    pattern: ~(?i)\b(?:drop\s+(?:table|database)|truncate\s+table|alter\s+table|create\s+(?:table|database|user)|grant\s+.*\bto\b|exec(?:ute)?\s+[a-z0-9_.]+)\b~i
     severity: "high"
 
   - name: "XSS Vulnerability"
