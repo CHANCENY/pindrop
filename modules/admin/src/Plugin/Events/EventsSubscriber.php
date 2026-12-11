@@ -13,7 +13,6 @@ class EventsSubscriber implements EventsSubscriberInterface
     {
         return [
             Events::ADMIN_LOGGED_IN => $this->onAdminLoggedIn(...),
-            \Simp\Pindrop\Events\SystemEvents\Events::ENTITY_SAVED => $this->onEntitySaved(...),
         ];
     }
 
