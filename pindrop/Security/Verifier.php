@@ -5,6 +5,7 @@ namespace Simp\Pindrop\Security;
 class Verifier
 {
     const KILL_ACTION = "kill";
+    const RATE_LIMIT_ACTION = "rate_limit";
     const SANITIZE_ACTION = "sanitize";
     const IGNORE_ACTION = "ignore";
     

@@ -47,6 +47,7 @@ $nav = [
         ['file' => 'filesystem.html',    'label' => 'File System',     'icon' => '📁'],
     ],
     'Users & Auth' => [
+        ['file' => 'security.html',      'label' => 'Security',        'icon' => '🛡️'],
         ['file' => 'auth.html',          'label' => 'Authentication',  'icon' => '🔐'],
         ['file' => 'users.html',         'label' => 'Users',           'icon' => '👤'],
     ],

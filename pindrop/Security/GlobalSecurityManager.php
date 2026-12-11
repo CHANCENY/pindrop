@@ -41,7 +41,14 @@ class GlobalSecurityManager
         }
         
         foreach ($verifier->security_checks_status as $status) {
-            if (isset($status['status']) && $status['status'] === false && isset($status['action']) && $status['action'] === Verifier::KILL_ACTION) {
+            if (isset($status['status']) && $status['status'] === false && isset($status['action']) && $status['action'] === Verifier::RATE_LIMIT_ACTION) {
+                http_response_code(429);
+                header('Retry-After: ' . max(1, (int)($status['retry_after'] ?? 1)));
+                header('Content-Type: text/plain; charset=utf-8');
+                echo 'Too Many Requests';
+                exit(0);
+            }
+            elseif (isset($status['status']) && $status['status'] === false && isset($status['action']) && $status['action'] === Verifier::KILL_ACTION) {
                 
                 http_response_code(403);
                 echo "<strong>" . $status['message'] . "</strong>";

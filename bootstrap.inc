@@ -20,7 +20,7 @@ use Whoops\Run;
 use Simp\Pindrop\FileSystem\FileSystemService;
 
 
-// Global security check before anything start
+// Global security check before anything starts.
 $globalSecurityManager = new GlobalSecurityManager();
 $globalSecurityManager->executeSecurityCheckRules();
 

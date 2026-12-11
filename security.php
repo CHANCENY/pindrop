@@ -7,5 +7,6 @@
  * 
  */
 return [
-    Simp\Pindrop\Security\MysqlSecurity\GlobalMysqlSanitizationSecurity::class
+    Simp\Pindrop\Security\RateLimit\GlobalRateLimitSecurity::class,
+    Simp\Pindrop\Security\MysqlSecurity\GlobalMysqlSanitizationSecurity::class,
 ];

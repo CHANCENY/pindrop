@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Security - Pindrop CMS</title>
+    <link rel="stylesheet" href="content.css">
+</head>
+<body>
+<main>
+    <h1>Security</h1>
+    <p>
+        Global security checks run during bootstrap before session initialization, dependency injection,
+        and route handling. Checks are registered in <code>security.php</code> and implement
+        <code>GlobalSecurityInterface</code>.
+    </p>
+
+    <h2>Request rate limiting</h2>
+    <p>
+        Pindrop limits dynamic bootstrap requests by the client address in <code>REMOTE_ADDR</code>:
+        20 requests per 5 seconds and 300 requests per 5 minutes. Exceeding either limit returns
+        HTTP <code>429 Too Many Requests</code> with a <code>Retry-After</code> header.
+    </p>
+    <p>
+        Counters are stored in locked files under the system temporary directory, shared by PHP workers
+        on the same host. Static files served without running Pindrop bootstrap are not counted. When
+        running behind a reverse proxy, configure the web server so <code>REMOTE_ADDR</code> is the
+        verified client address; Pindrop does not trust client-supplied forwarding headers. Multiple
+        application hosts maintain separate counters.
+    </p>
+    <p>
+        Command-line executions bypass the HTTP rate limiter. State files are keyed by a SHA-256 hash
+        of the client address and are created with owner-only permissions.
+    </p>
+</main>
+</body>
+</html>
