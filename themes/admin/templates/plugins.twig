@@ -32,87 +32,96 @@
         </div>
     </div>
 
-    <!-- Plugins Grid -->
-    <div class="admin-plugins-grid">
-        {% for plugin in plugins %}
-        <div class="admin-plugin-card">
-            <div class="admin-plugin-header">
-                <div class="admin-plugin-info">
-                    <h3 class="admin-plugin-name">{{ plugin.name }}</h3>
-                    <span class="admin-plugin-version">{{ plugin.version|default('unknown') }}</span>
-                </div>
-                <div class="admin-plugin-status">
-                    {% if plugin.enabled %}
-                        <span class="admin-status admin-status-active">Enabled</span>
-                    {% else %}
-                        <span class="admin-status admin-status-disabled">Disabled</span>
-                    {% endif %}
-                </div>
-            </div>
-            
-            <div class="admin-plugin-description">
-                <p>Plugin ID: {{ plugin.id }}</p>
-                <p>Path: {{ plugin.path }}</p>
-                {% if plugin.installed %}
-                    <p>Status: Installed and {{ plugin.enabled ? 'enabled' : 'disabled' }}</p>
-                {% else %}
-                    <p>Status: Not installed</p>
-                {% endif %}
-            </div>
+    <!-- Plugins Table -->
+    {% if plugins|length > 0 %}
+    <div class="admin-table-container admin-plugins-table-container">
+        <table class="admin-table admin-plugins-table">
+            <thead>
+                <tr>
+                    <th>Plugin</th>
+                    <th>Details</th>
+                    <th>Status</th>
+                    <th class="admin-plugin-actions-heading">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for plugin in plugins %}
+                <tr class="admin-table-row admin-plugin-row">
+                    <td>
+                        <div class="admin-plugin-table-name">
+                            <div class="admin-plugin-avatar">{{ plugin.name|default(plugin.id)|slice(0, 1)|upper }}</div>
+                            <div>
+                                <div class="admin-plugin-name">{{ plugin.name|default(plugin.id) }}</div>
+                                <div class="admin-plugin-version">{{ plugin.version|default('unknown') }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="admin-plugin-details">
+                            <span class="admin-plugin-id"><strong>ID:</strong> {{ plugin.id }}</span>
+                            {% if plugin.author %}
+                                <span><strong>Author:</strong> {{ plugin.author }}</span>
+                            {% endif %}
+                            {% if plugin.description %}
+                                <span class="admin-plugin-description-text">{{ plugin.description }}</span>
+                            {% endif %}
+                            {% if plugin.website %}
+                                <a class="admin-plugin-link" href="{{ plugin.website }}" target="_blank" rel="noopener">
+                                    <i class="admin-icon-external"></i> Website
+                                </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="admin-plugin-status">
+                            {% if not plugin.installed %}
+                                <span class="admin-status admin-status-available">Not installed</span>
+                            {% elseif plugin.enabled %}
+                                <span class="admin-status admin-status-active">Enabled</span>
+                            {% else %}
+                                <span class="admin-status admin-status-disabled">Disabled</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="admin-plugin-actions">
+                            {% if plugin.installed %}
+                                {% if plugin.enabled %}
+                                    <button
+                                        onclick="AdminTheme.pluginAction('disable', '{{ plugin.id }}');"
+                                        class="admin-button admin-button-secondary">
+                                        <i class="admin-icon-disable"></i> Disable
+                                    </button>
+                                {% else %}
+                                    <button
+                                        onclick="AdminTheme.pluginAction('enable', '{{ plugin.id }}');"
+                                        class="admin-button admin-button-primary">
+                                        <i class="admin-icon-enable"></i> Enable
+                                    </button>
+                                {% endif %}
 
-            <div class="admin-plugin-meta">
-                <div class="admin-plugin-author">
-                    <span>Location: {{ plugin.path }}</span>
-                </div>
-                <div class="admin-plugin-author">
-                    <span>Author: {{ plugin.author }}</span>
-                </div>
-                <div class="admin-plugin-author">
-                    <span>Website: {{ plugin.website }}</span>
-                </div>
-                <div class="admin-plugin-author">
-                    <span>License: {{ plugin.license }}</span>
-                </div>
-                <div></div>
-                <div class="admin-plugin-author">
-                    <span>Description: {{ plugin.description }}</span>
-                </div>
-            </div>
-
-            <div class="admin-plugin-actions">
-                {% if plugin.installed %}
-                    {% if plugin.enabled %}
-                        <button 
-                            onclick="console.log('Disable button clicked'); AdminTheme.pluginAction('disable', '{{ plugin.id }}');"
-                            class="admin-button admin-button-secondary">
-                            <i class="admin-icon-disable"></i> Disable
-                        </button>
-                    {% else %}
-                        <button 
-                            onclick="console.log('Enable button clicked'); AdminTheme.pluginAction('enable', '{{ plugin.id }}');"
-                            class="admin-button admin-button-primary">
-                            <i class="admin-icon-enable"></i> Enable
-                        </button>
-                    {% endif %}
-                    
-                    {% if plugin.id != 'admin' %}
-                        <button 
-                            onclick="console.log('Uninstall button clicked'); AdminTheme.pluginAction('uninstall', '{{ plugin.id }}');"
-                            class="admin-button admin-button-danger">
-                            <i class="admin-icon-trash"></i> Uninstall
-                        </button>
-                    {% endif %}
-                {% else %}
-                    <button 
-                        onclick="console.log('Install button clicked'); AdminTheme.pluginAction('install', '{{ plugin.id }}');"
-                        class="admin-button admin-button-primary">
-                        <i class="admin-icon-download"></i> Install
-                    </button>
-                {% endif %}
-            </div>
-        </div>
-        {% endfor %}
+                                {% if plugin.id != 'admin' %}
+                                    <button
+                                        onclick="AdminTheme.pluginAction('uninstall', '{{ plugin.id }}');"
+                                        class="admin-button admin-button-danger">
+                                        <i class="admin-icon-trash"></i> Uninstall
+                                    </button>
+                                {% endif %}
+                            {% else %}
+                                <button
+                                    onclick="AdminTheme.pluginAction('install', '{{ plugin.id }}');"
+                                    class="admin-button admin-button-primary">
+                                    <i class="admin-icon-download"></i> Install
+                                </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
+    {% endif %}
 
     <!-- Empty State -->
     {% if plugins|length == 0 %}
@@ -128,16 +137,6 @@
     </div>
     {% endif %}
 
-    <!-- Debug Test Button -->
-    <div style="margin: 20px 0; padding: 15px; background: #f0f0f0; border-radius: 5px;">
-        <h4>Debug Test</h4>
-        <button onclick="console.log('Test button clicked'); alert('JavaScript is working!');" class="admin-button admin-button-primary">
-            Test JavaScript
-        </button>
-        <button onclick="console.log('AdminTheme:', AdminTheme); alert('AdminTheme object: ' + (AdminTheme ? 'exists' : 'missing'));" class="admin-button admin-button-secondary">
-            Test AdminTheme
-        </button>
-    </div>
 </div>
 
 {% endblock %}
@@ -153,17 +152,18 @@ document.addEventListener('DOMContentLoaded', function() {
     
     const searchInput = document.querySelector('.admin-search-input');
     const filterSelect = document.querySelector('.admin-filter-select');
-    const pluginCards = document.querySelectorAll('.admin-plugin-card');
+    const pluginRows = document.querySelectorAll('.admin-plugin-row');
     
     function filterPlugins() {
         const searchTerm = searchInput.value.toLowerCase();
         const filterValue = filterSelect.value;
         
-        pluginCards.forEach(card => {
-            const pluginName = card.querySelector('.admin-plugin-name').textContent.toLowerCase();
-            const pluginStatus = card.querySelector('.admin-plugin-status').textContent.toLowerCase();
+        pluginRows.forEach(row => {
+            const pluginName = row.querySelector('.admin-plugin-name').textContent.toLowerCase();
+            const pluginId = row.querySelector('.admin-plugin-id').textContent.toLowerCase();
+            const pluginStatus = row.querySelector('.admin-plugin-status').textContent.toLowerCase();
             
-            let matchesSearch = pluginName.includes(searchTerm);
+            let matchesSearch = pluginName.includes(searchTerm) || pluginId.includes(searchTerm);
             let matchesFilter = true;
             
             if (filterValue === 'enabled') {
@@ -173,18 +173,18 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             
             if (matchesSearch && matchesFilter) {
-                card.style.display = 'block';
+                row.style.display = '';
             } else {
-                card.style.display = 'none';
+                row.style.display = 'none';
             }
         });
         
         // Check if any plugins are visible
-        const visibleCards = Array.from(pluginCards).filter(card => card.style.display !== 'none');
+        const visibleRows = Array.from(pluginRows).filter(row => row.style.display !== 'none');
         const emptyState = document.querySelector('.admin-empty-state');
-        const pluginsGrid = document.querySelector('.admin-plugins-grid');
+        const pluginsTable = document.querySelector('.admin-plugins-table-container');
         
-        if (visibleCards.length === 0 && pluginCards.length > 0) {
+        if (visibleRows.length === 0 && pluginRows.length > 0) {
             // Show "no results" message
             if (!document.querySelector('.admin-no-results')) {
                 const noResults = document.createElement('div');
@@ -196,7 +196,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <h3 class="admin-empty-title">No plugins found</h3>
                     <p class="admin-empty-description">Try adjusting your search or filter criteria.</p>
                 `;
-                pluginsGrid.parentNode.insertBefore(noResults, pluginsGrid.nextSibling);
+                pluginsTable.parentNode.insertBefore(noResults, pluginsTable.nextSibling);
             }
         } else {
             // Hide "no results" message if it exists

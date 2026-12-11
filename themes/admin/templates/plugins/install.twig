@@ -6,7 +6,7 @@
 <div class="admin-page">
     <div class="admin-page-header">
         <h2 class="admin-page-title">Install Plugin</h2>
-        <p class="admin-page-description">Browse and install new plugins for your application</p>
+        <p class="admin-page-description">Browse local plugins and install contributed plugins from GitHub.</p>
         <div class="admin-page-actions">
             <a href="/admin/plugins" class="admin-button admin-button-secondary">
                 <i class="admin-icon-arrow-left"></i> Back to Plugins
@@ -17,67 +17,158 @@
     <!-- Search -->
     <div class="admin-filters">
         <div class="admin-search">
-            <input type="text" placeholder="Search available plugins..." class="admin-search-input">
+            <input type="text" placeholder="Search local and GitHub plugins..." class="admin-search-input">
             <button class="admin-search-button">
                 <i class="admin-icon-search"></i>
             </button>
         </div>
     </div>
 
+    {% if github_catalog_error %}
+    <div class="alert alert-warning" role="alert">{{ github_catalog_error }}</div>
+    {% endif %}
+
     <!-- Available Plugins -->
-    <div class="admin-plugins-grid">
-        {% for plugin in available_plugins %}
-        <div class="admin-plugin-card">
-            <div class="admin-plugin-header">
-                <div class="admin-plugin-info">
-                    <h3 class="admin-plugin-name">{{ plugin.id }}</h3>
-                    <span class="admin-plugin-version">v{{ plugin.version|default('unknown') }}</span>
+    {% set contrib_plugins = available_plugins|filter(plugin => plugin.category|default('contrib') == 'contrib') %}
+    {% set custom_plugins = available_plugins|filter(plugin => plugin.category|default('custom') == 'custom') %}
+
+    {% if contrib_plugins|length == 0 and custom_plugins|length == 0 and github_plugins|length == 0 %}
+    <div class="admin-empty-state">
+        <div class="admin-empty-icon"><i class="admin-icon-plugin"></i></div>
+        <h3 class="admin-empty-title">No plugins available</h3>
+        <p class="admin-empty-description">Upload a plugin package below or place custom code in modules/custom.</p>
+    </div>
+    {% endif %}
+
+    {% for category in [
+        { key: 'contrib', title: 'Contributed plugins', description: 'Plugins downloaded or uploaded into modules/contrib.', plugins: contrib_plugins },
+        { key: 'custom', title: 'Custom plugins', description: 'Project-specific plugins stored in modules/custom.', plugins: custom_plugins }
+    ] %}
+        {% if category.plugins|length > 0 %}
+        <section class="admin-plugin-package admin-plugin-package-{{ category.key }}" data-plugin-category="{{ category.key }}">
+            <div class="admin-plugin-package-header">
+                <div>
+                    <h3>{{ category.title }}</h3>
+                    <p>{{ category.description }}</p>
                 </div>
-                <div class="admin-plugin-status">
-                    {% if plugin.installed %}
-                        <span class="admin-status admin-status-installed">Installed</span>
-                    {% else %}
-                        <span class="admin-status admin-status-available">Available</span>
-                    {% endif %}
-                </div>
-            </div>
-            
-            <div class="admin-plugin-description">
-                <p>Plugin ID: {{ plugin.id }}</p>
-                <p>Path: {{ plugin.path }}</p>
-                <p>Info File: {{ plugin.info_file }}</p>
-                {% if plugin.installed %}
-                    <p>This plugin is already installed</p>
-                {% else %}
-                    <p>This plugin is available for installation</p>
-                {% endif %}
+                <span class="admin-plugin-package-count">{{ category.plugins|length }}</span>
             </div>
 
-            <div class="admin-plugin-meta">
-                <div class="admin-plugin-author">
-                    <span>Location: {{ plugin.path }}</span>
-                </div>
+            <div class="admin-table-container">
+                <table class="admin-table admin-plugin-install-table">
+                    <thead>
+                        <tr>
+                            <th>Plugin</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th class="admin-plugin-actions-heading">Operations</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for plugin in category.plugins %}
+                        <tr class="admin-table-row admin-plugin-install-row">
+                            <td>
+                                <div class="admin-plugin-table-name">
+                                    <div class="admin-plugin-avatar">{{ plugin.name|default(plugin.id)|slice(0, 1)|upper }}</div>
+                                    <div>
+                                        <div class="admin-plugin-name">{{ plugin.name|default(plugin.id) }}</div>
+                                        <div class="admin-plugin-version">{{ plugin.version|default('unknown') }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="admin-plugin-details">
+                                    <span class="admin-plugin-id"><strong>ID:</strong> {{ plugin.id }}</span>
+                                    {% if plugin.description %}
+                                        <span class="admin-plugin-description-text">{{ plugin.description }}</span>
+                                    {% endif %}
+                                    {% if plugin.author %}
+                                        <span><strong>Author:</strong> {{ plugin.author }}</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <span class="admin-status admin-status-available">Available</span>
+                            </td>
+                            <td>
+                                <div class="admin-plugin-actions">
+                                    <button
+                                        onclick="AdminTheme.installPlugin('{{ plugin.id }}')"
+                                        class="admin-button admin-button-primary">
+                                        <i class="admin-icon-download"></i> Install
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
+        </section>
+        {% endif %}
+    {% endfor %}
 
-            <div class="admin-plugin-actions">
-                {% if not plugin.installed %}
-                    <button 
-                        onclick="AdminTheme.installPlugin('{{ plugin.id }}')"
-                        class="admin-button admin-button-primary">
-                        <i class="admin-icon-download"></i> Install
-                    </button>
-                {% else %}
-                    <button disabled class="admin-button admin-button-secondary">
-                        <i class="admin-icon-check"></i> Already Installed
-                    </button>
-                {% endif %}
-                
-                <a href="{{ plugin.path }}" target="_blank" class="admin-button admin-button-secondary">
-                    <i class="admin-icon-folder"></i> View Files
-                </a>
+    {% if github_plugins|length > 0 %}
+    <section class="admin-plugin-package admin-plugin-package-github" data-plugin-category="github">
+        <div class="admin-plugin-package-header">
+            <div>
+                <h3>From GitHub</h3>
+                <p>Contributed plugins from CHANCENY/pindrop-features. Each plugin is available on its matching branch.</p>
             </div>
+            <span class="admin-plugin-package-count">{{ github_plugins|length }}</span>
         </div>
-        {% endfor %}
+
+        <div class="admin-table-container">
+            <table class="admin-table admin-plugin-install-table">
+                <thead>
+                    <tr>
+                        <th>Plugin</th>
+                        <th>Description</th>
+                        <th>Source</th>
+                        <th class="admin-plugin-actions-heading">Operations</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for plugin in github_plugins %}
+                    <tr class="admin-table-row admin-plugin-install-row">
+                        <td>
+                            <div class="admin-plugin-table-name">
+                                <div class="admin-plugin-avatar">{{ plugin.name|slice(0, 1)|upper }}</div>
+                                <div>
+                                    <div class="admin-plugin-name">{{ plugin.name }}</div>
+                                    <div class="admin-plugin-version">Plugin ID: {{ plugin.id }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="admin-plugin-details">
+                                <span>Install this plugin from the feature repository.</span>
+                            </div>
+                        </td>
+                        <td>
+                            <a href="{{ plugin.branch_url }}" target="_blank" rel="noopener noreferrer">{{ plugin.branch }}</a>
+                        </td>
+                        <td>
+                            <div class="admin-plugin-actions">
+                                <button
+                                    onclick="AdminTheme.installGithubPlugin('{{ plugin.id }}')"
+                                    class="admin-button admin-button-primary">
+                                    <i class="admin-icon-download"></i> Install
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+    <div class="admin-empty-state" id="plugin-search-empty" hidden>
+        <div class="admin-empty-icon"><i class="admin-icon-search"></i></div>
+        <h3 class="admin-empty-title">No matching plugins</h3>
+        <p class="admin-empty-description">Try a different search term.</p>
     </div>
 
     <!-- Scan for New Plugins -->
@@ -132,19 +223,47 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     console.log('AdminTheme is available:', AdminTheme);
+
+    const searchInput = document.querySelector('.admin-search-input');
+    const pluginRows = document.querySelectorAll('.admin-plugin-install-row');
+
+    function filterAvailablePlugins() {
+        const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
+        let visibleCount = 0;
+
+        pluginRows.forEach(function(row) {
+            const text = row.textContent.toLowerCase();
+            const isVisible = text.includes(searchTerm);
+            row.style.display = isVisible ? '' : 'none';
+            if (isVisible) {
+                visibleCount += 1;
+            }
+        });
+
+        document.querySelectorAll('.admin-plugin-package').forEach(function(section) {
+            const visibleRows = Array.from(section.querySelectorAll('.admin-plugin-install-row'))
+                .filter(function(row) { return row.style.display !== 'none'; });
+            section.style.display = visibleRows.length > 0 ? '' : 'none';
+        });
+
+        const searchEmpty = document.getElementById('plugin-search-empty');
+        if (searchEmpty) {
+            searchEmpty.hidden = searchTerm.length === 0 || visibleCount > 0;
+        }
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', filterAvailablePlugins);
+    }
     
     // Add install plugin functionality
     AdminTheme.installPlugin = function(pluginId) {
         AdminTheme.confirmAction('Install ' + pluginId + '? This will install the plugin.', function() {
-            fetch('/admin/plugins/install', {
+            fetch('/admin/plugins/install?plugin=' + encodeURIComponent(pluginId), {
                 method: 'POST',
                 headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Content-Type': 'application/json'
+                    'X-Requested-With': 'XMLHttpRequest'
                 },
-                body: JSON.stringify({
-                    plugin_name: pluginId
-                })
             })
             .then(function(response) {
                 return response.json();
@@ -161,6 +280,33 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(function(error) {
                 AdminTheme.showNotification('Error installing plugin', 'error');
+            });
+        });
+    };
+
+    AdminTheme.installGithubPlugin = function(pluginId) {
+        AdminTheme.confirmAction('Download and install ' + pluginId + ' from GitHub?', function() {
+            fetch('/admin/plugins/install?source=github&plugin=' + encodeURIComponent(pluginId), {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(function(response) {
+                return response.json();
+            })
+            .then(function(data) {
+                if (data.success) {
+                    AdminTheme.showNotification(data.message, 'success');
+                    setTimeout(function() {
+                        window.location.href = '/admin/plugins';
+                    }, 1500);
+                } else {
+                    AdminTheme.showNotification(data.message, 'error');
+                }
+            })
+            .catch(function(error) {
+                AdminTheme.showNotification('Error installing GitHub plugin', 'error');
             });
         });
     };

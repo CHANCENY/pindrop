@@ -26,10 +26,10 @@ hr{border:none;border-top:1px solid var(--border);margin:44px 0;}
 </style></head><body><div class="doc-wrap">
 <div class="doc-badge">Core</div>
 <h1>Events System</h1>
-<p class="doc-intro">Pindrop's event system is a lightweight publish-subscribe mechanism. Core framework actions fire named events. Plugins subscribe to events by declaring an <code>EventsSubscriber</code> class and receive a mutable <code>EventEmitter</code> object they can inspect and modify.</p>
+<p class="doc-intro">Pindrop's event system is a lightweight publish-subscribe mechanism. Core framework actions fire named events. Plugins subscribe by declaring an <code>EventsSubscriber</code> class and receive an <code>EventEmitter</code> whose properties map to the event payload.</p>
 
 <h2>How It Works</h2>
-<p>On bootstrap, <code>EventsManager</code> scans every enabled plugin for an <code>Events.php</code> constants class and an <code>EventsSubscriber.php</code> subscriber. Both files must live at <code>src/Plugin/Events/</code> inside the plugin directory.</p>
+<p>On bootstrap, <code>EventsManager</code> builds and caches a registry from enabled plugins. The registry is refreshed when the enabled plugin list changes. Event files must live at <code>src/Plugin/Events/</code> inside the plugin directory.</p>
 <pre><code>modules/my_plugin/
 └── src/
     └── Plugin/
@@ -39,28 +39,33 @@ hr{border:none;border-top:1px solid var(--border);margin:44px 0;}
 
 <h2>Built-in System Events</h2>
 <div class="table-wrap"><table>
-<thead><tr><th>Constant</th><th>Event name</th><th>Fired when</th></tr></thead>
+<thead><tr><th>Constant</th><th>Event name</th><th>Fired when</th><th>Payload</th></tr></thead>
 <tbody>
-<tr><td><code>ENTITY_CREATING</code></td><td><code>entity.creating</code></td><td>Before a content entity is saved for the first time</td></tr>
-<tr><td><code>ENTITY_CREATED</code></td><td><code>entity.created</code></td><td>After a content entity is first saved</td></tr>
-<tr><td><code>ENTITY_UPDATING</code></td><td><code>entity.updating</code></td><td>Before an existing entity is updated</td></tr>
-<tr><td><code>ENTITY_UPDATED</code></td><td><code>entity.updated</code></td><td>After an entity update is saved</td></tr>
-<tr><td><code>ENTITY_DELETING</code></td><td><code>entity.deleting</code></td><td>Before an entity is deleted</td></tr>
-<tr><td><code>ENTITY_DELETED</code></td><td><code>entity.deleted</code></td><td>After an entity is deleted</td></tr>
-<tr><td><code>ENTITY_SAVED</code></td><td><code>entity.saved</code></td><td>After any save (create or update)</td></tr>
-<tr><td><code>USER_CREATING</code></td><td><code>user.creating</code></td><td>Before a user is saved for the first time</td></tr>
-<tr><td><code>USER_CREATED</code></td><td><code>user.created</code></td><td>After a user is first saved</td></tr>
-<tr><td><code>USER_UPDATING</code></td><td><code>user.updating</code></td><td>Before a user record is updated</td></tr>
-<tr><td><code>USER_UPDATED</code></td><td><code>user.updated</code></td><td>After a user record is updated</td></tr>
-<tr><td><code>USER_DELETING / DELETED</code></td><td><code>user.deleting / deleted</code></td><td>Before/after user deletion</td></tr>
-<tr><td><code>AUTH_LOGIN</code></td><td><code>auth.login</code></td><td>Successful login</td></tr>
-<tr><td><code>AUTH_LOGOUT</code></td><td><code>auth.logout</code></td><td>User logout</td></tr>
-<tr><td><code>AUTH_LOGIN_FAILED</code></td><td><code>auth.login_failed</code></td><td>Failed login attempt</td></tr>
-<tr><td><code>AUTH_PASSWORD_RESET</code></td><td><code>auth.password_reset</code></td><td>Password was successfully reset</td></tr>
-<tr><td><code>REQUEST_RECEIVED</code></td><td><code>request.received</code></td><td>HTTP request received by router</td></tr>
-<tr><td><code>RESPONSE_BEFORE_SEND</code></td><td><code>response.before_send</code></td><td>Just before response is sent</td></tr>
+<tr><td><code>USER_CREATING</code></td><td><code>user.creating</code></td><td>Before inserting a user record.</td><td><code>user</code>: mutable user data array.</td></tr>
+<tr><td><code>USER_CREATED</code></td><td><code>user.created</code></td><td>After a user record is inserted.</td><td><code>user</code>: saved user data array.</td></tr>
+<tr><td><code>USER_UPDATING</code></td><td><code>user.updating</code></td><td>Before updating a user record.</td><td><code>user</code>: mutable user data array.</td></tr>
+<tr><td><code>USER_UPDATED</code></td><td><code>user.updated</code></td><td>After a user record is updated.</td><td><code>user</code>: updated user data array.</td></tr>
+<tr><td><code>USER_DELETING</code></td><td><code>user.deleting</code></td><td>Before soft deletion or permanent deletion.</td><td><code>uid</code>: user ID; <code>force</code>: whether deletion is permanent.</td></tr>
+<tr><td><code>USER_DELETED</code></td><td><code>user.deleted</code></td><td>After a successful permanent deletion. Soft deletion does not emit this event.</td><td><code>uid</code>: deleted user ID.</td></tr>
+<tr><td><code>AUTH_LOGIN</code></td><td><code>auth.login</code></td><td>After a login session is created.</td><td><code>session_id</code>: session row ID.</td></tr>
+<tr><td><code>AUTH_LOGOUT</code></td><td><code>auth.logout</code></td><td>After a login session is deleted.</td><td><code>user_id</code>: logged-out user ID.</td></tr>
+<tr><td><code>AUTH_LOGIN_FAILED</code></td><td><code>auth.login_failed</code></td><td>When authentication or session creation fails.</td><td><code>email</code>: attempted email, when available.</td></tr>
+<tr><td><code>AUTH_PASSWORD_RESET</code></td><td><code>auth.password_reset</code></td><td>After a password reset is completed.</td><td><code>user</code>: affected user object.</td></tr>
+<tr><td><code>REQUEST_RECEIVED</code></td><td><code>request.received</code></td><td>At the start of HTTP route dispatch.</td><td><code>request</code>: Symfony <code>Request</code> object.</td></tr>
+<tr><td><code>REQUEST_HANDLED</code></td><td><code>request.handled</code></td><td>When CSRF validation fails. It is not currently emitted for successful requests.</td><td><code>request</code>: <code>Request</code> object; <code>csrfValidation</code>: <code>failed</code>.</td></tr>
+<tr><td><code>RESPONSE_BEFORE_SEND</code></td><td><code>response.before_send</code></td><td>Before a normal, redirect, or error response is sent.</td><td><code>response</code>: mutable Symfony <code>Response</code>; <code>exception</code>: included on the error path.</td></tr>
+<tr><td><code>RESPONSE_SENT</code></td><td><code>response.sent</code></td><td>After the response has been sent.</td><td><code>response</code>: Symfony <code>Response</code>.</td></tr>
+<tr><td><code>MENUS_LOADED</code></td><td><code>menus.loaded</code></td><td>When a <code>MenuManager</code> is constructed.</td><td>Positional payload: <code>raw[0]</code> is the <code>MenuManager</code>. The returned value is currently ignored.</td></tr>
+<tr><td><code>MENUS_ITEMS_RENDERER_READY</code></td><td><code>menus.item_renderer_renderer_ready</code></td><td>When Twig menu data is prepared.</td><td>Positional payload: <code>raw[0]</code> is the menu data array. Return <code>[newMenuData]</code> to replace it.</td></tr>
+<tr><td><code>PLUGIN_INSTALLED</code></td><td><code>plugin.installed</code></td><td>After plugin installation state is saved.</td><td><code>plugin_id</code>: plugin machine name.</td></tr>
+<tr><td><code>PLUGIN_UNINSTALLED</code></td><td><code>plugin.uninstalled</code></td><td>After plugin uninstallation state is saved.</td><td><code>plugin_id</code>: plugin machine name.</td></tr>
+<tr><td><code>PLUGIN_ENABLED</code></td><td><code>plugin.enabled</code></td><td>After a plugin is enabled.</td><td><code>plugin_id</code>: plugin machine name.</td></tr>
+<tr><td><code>PLUGIN_DISABLED</code></td><td><code>plugin.disabled</code></td><td>After a plugin is disabled.</td><td><code>plugin_id</code>: plugin machine name.</td></tr>
+<tr><td><code>TWO_FACTOR_AUTHENTICATION_REQUIRED</code></td><td><code>2fa.required</code></td><td>When login reaches an enabled two-factor authentication step.</td><td><code>user</code>: user object awaiting verification.</td></tr>
+<tr><td><code>HOME_PAGE_REQUEST</code></td><td><code>pages.request.home</code></td><td>When the public home page is resolved.</td><td><code>homeRoute</code>: configured route name; <code>request</code>: Symfony <code>Request</code> object.</td></tr>
 </tbody>
 </table></div>
+<div class="callout info"><strong>Content entity events</strong><p>Content entity lifecycle events are not dispatched by the core event system.</p></div>
 
 <h2>Declaring Custom Events</h2>
 <pre><code>&lt;?php
@@ -91,37 +96,28 @@ class EventsSubscriber implements EventsSubscriberInterface
     {
         return [
             // System events
-            SystemEvents::ENTITY_CREATED   => [self::class, 'onEntityCreated'],
-            SystemEvents::AUTH_LOGIN        => [self::class, 'onLogin'],
+            SystemEvents::AUTH_LOGIN => [$this, 'onLogin'],
 
             // Custom events
-            Events::ORDER_PLACED => [self::class, 'onOrderPlaced'],
+            Events::ORDER_PLACED => [$this, 'onOrderPlaced'],
         ];
     }
 
-    public static function onEntityCreated(EventEmitter &$event): void
+    public function onLogin(EventEmitter $event): void
     {
-        // $event->entity is the newly-created StorageEntity
-        $entity = $event->entity ?? null;
-        if ($entity) {
-            // e.g. clear a cache, send a notification
-        }
-    }
-
-    public static function onLogin(EventEmitter &$event): void
-    {
-        $user = $event->user ?? null;
+        $sessionId = $event->session_id ?? null;
         // log login analytics, update last_seen, etc.
     }
 
-    public static function onOrderPlaced(EventEmitter &$event): void
+    public function onOrderPlaced(EventEmitter $event): void
     {
         $order = $event->order ?? null;
         // send confirmation email, update inventory, etc.
     }
 }</code></pre>
 
-<div class="callout info"><strong>EventEmitter is passed by reference</strong><p>Subscriber methods receive <code>EventEmitter &$event</code> by reference. Setting properties on <code>$event</code> modifies the data returned to the caller — this is how subscribers can mutate event payloads (e.g. enrich an entity before it is saved).</p></div>
+<div class="callout info"><strong>Event payloads</strong><p>Payload keys are available as properties on <code>EventEmitter</code>. Mutating a property updates the payload seen by later listeners. A listener may return an array or <code>EventEmitter</code> to replace the payload, or return <code>null</code> to keep its mutations.</p></div>
+<div class="callout info"><strong>Listener errors</strong><p>Listener exceptions are logged and rethrown. They stop the current dispatch and propagate to the caller.</p></div>
 
 <h2>Firing Events</h2>
 <pre><code>// Using the global helper (available everywhere after bootstrap)
@@ -134,9 +130,6 @@ $results = appEvents()->invokeEvents(
 
 <h2>Firing Events from a Controller</h2>
 <pre><code>use Simp\Pindrop\Events\SystemEvents\Events;
-
-// After creating an entity
-appEvents()->invokeEvents(Events::ENTITY_CREATED, ['entity' => $entity]);
 
 // After a password reset
 appEvents()->invokeEvents(Events::AUTH_PASSWORD_RESET, ['user' => $user]);</code></pre>

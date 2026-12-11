@@ -275,6 +275,25 @@ author: "Pindrop Team"</code></pre>
 <pre><code>&lt;link rel="stylesheet" href="/themes/admin/assets/style.css"&gt;
 &lt;script src="/themes/admin/assets/tagify-4.36.0/dist/tagify.min.js"&gt;&lt;/script&gt;</code></pre>
 
+<p>
+    Plugins can keep assets in <code>modules/contrib/&lt;plugin&gt;/assets/</code> or
+    <code>modules/custom/&lt;plugin&gt;/assets/</code>. Use the <code>plugin_asset()</code> Twig
+    function with the plugin ID, asset type (<code>css</code>, <code>js</code>, <code>font</code>,
+    or <code>image</code>), and asset name. It searches the type-specific folder first
+    (<code>assets/css/</code>, <code>assets/js/</code>, <code>assets/fonts/</code>, or
+    <code>assets/images/</code>), then the plugin's <code>assets/</code> root.
+</p>
+
+<pre><code>&lt;link rel="stylesheet" href="{{ plugin_asset('my_plugin', 'css', 'admin.css') }}"&gt;
+&lt;script src="{{ plugin_asset('my_plugin', 'js', 'admin.js') }}"&gt;&lt;/script&gt;
+&lt;img src="{{ plugin_asset('my_plugin', 'image', 'logo.svg') }}" alt="Logo"&gt;</code></pre>
+
+<p>
+    The optional fourth argument selects the return format. The default <code>FILE_PATH</code>
+    returns a public <code>/modules/...</code> URL; <code>FILE_BASE64</code> returns base64 data;
+    and <code>FILE_CONTENT</code> returns the file contents.
+</p>
+
 ---
 
 <h2>Plugin-Supplied Templates Override</h2>

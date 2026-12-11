@@ -81,25 +81,17 @@
                         </span>
                     </td>
                     <td>{{ user_item.created_at|default("Unknown") }}</td>
-                    <td style="width: 80px; text-align: center; position: relative;">
-                        <div style="position: relative; display: inline-block;">
-                            <button class="admin-button admin-button-secondary" onclick="toggleDropdown({{ user_item.id }})" style="padding: 0.25rem 0.5rem; font-size: 1.2rem; line-height: 1;" title="Actions">
+                    <td class="admin-user-actions-cell">
+                        <div class="admin-user-actions">
+                            <button class="admin-button admin-button-secondary admin-user-actions-toggle" onclick="toggleDropdown({{ user_item.id }})" title="Actions" aria-label="Actions for {{ user_item.username }}">
                                 ⋮
                             </button>
-                            <div id="dropdown-{{ user_item.id }}" style="display: none; position: absolute; right: 0; top: 100%; background: white; border: 1px solid #e2e8f0; border-radius: 0.375rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); z-index: 9999; min-width: 150px; overflow: visible;">
-                                <a href="/admin/users/{{ user_item.id }}" style="display: block; padding: 0.5rem 1rem; color: #1e293b; text-decoration: none; font-size: 0.875rem; border-bottom: 1px solid #e2e8f0; white-space: nowrap;">
-                                    👁️ View
-                                </a>
-                                <a href="/admin/users/{{ user_item.id }}/edit" style="display: block; padding: 0.5rem 1rem; color: #1e293b; text-decoration: none; font-size: 0.875rem; border-bottom: 1px solid #e2e8f0; white-space: nowrap;">
-                                    ✏️ Edit
-                                </a>
-                                <button onclick="toggleUserStatus({{ user_item.id }})" style="display: block; width: 100%; padding: 0.5rem 1rem; background: none; border: none; color: #1e293b; text-align: left; font-size: 0.875rem; cursor: pointer; border-bottom: 1px solid #e2e8f0; white-space: nowrap;">
-                                    🔄 Toggle Status
-                                </button>
-                                <a href="/admin/users/{{ user_item.id }}/delete" style="display: block; padding: 0.5rem 1rem; color: #ef4444; text-decoration: none; font-size: 0.875rem; white-space: nowrap;">
-                                    🗑️ Delete
-                                </a>
-                                <a href="{{ url('admin.users.permissions', {user_id: user_item.id}) }}" style="display: block; padding: 0.5rem 1rem; color: #000; text-decoration: none; font-size: 0.875rem; white-space: nowrap;">Manage Permissions</a>
+                            <div id="dropdown-{{ user_item.id }}" class="admin-user-actions-menu">
+                                <a href="/admin/users/{{ user_item.id }}">View</a>
+                                <a href="/admin/users/{{ user_item.id }}/edit">Edit</a>
+                                <button type="button" onclick="toggleUserStatus({{ user_item.id }})">Toggle status</button>
+                                <a href="{{ url('admin.users.permissions', {user_id: user_item.id}) }}">Permissions</a>
+                                <a class="admin-user-action-danger" href="/admin/users/{{ user_item.id }}/delete">Delete</a>
                             </div>
                         </div>
                     </td>
@@ -191,7 +183,7 @@
                     <div class="admin-form-group">
                         <label for="importFile" class="admin-form-label">Select File</label>
                         <input type="file" id="importFile" name="import_file" accept=".csv,.xlsx,.xls" class="admin-form-input" required>
-                        <small class="admin-form-help">Supported formats: CSV, Excel (.xlsx, .xls)</small>
+                        <small id="importFileHelp" class="admin-form-help">Supported formats: CSV, Excel (.xlsx, .xls)</small>
                     </div>
 
                     <div class="admin-form-group">
@@ -240,7 +232,7 @@
             
             <div class="admin-modal-footer">
                 <button type="button" onclick="closeImportModal()" class="admin-button admin-button-secondary">Cancel</button>
-                <button type="button" onclick="previewImport()" class="admin-button admin-button-outline">Preview</button>
+                <button type="button" id="previewImportButton" onclick="previewImport()" class="admin-button admin-button-outline" disabled>Preview</button>
                 <button type="button" onclick="submitImport()" class="admin-button admin-button-primary" id="importButton" disabled>Import Users</button>
             </div>
         </div>
@@ -341,31 +333,31 @@ function closeImportModal() {
 function resetImportForm() {
     document.getElementById('importForm').reset();
     document.getElementById('importPreview').style.display = 'none';
+    document.getElementById('previewTable').replaceChildren();
+    document.getElementById('previewImportButton').disabled = true;
     document.getElementById('importButton').disabled = true;
     document.getElementById('importProgress').style.width = '0%';
     document.getElementById('progressText').textContent = 'Starting import...';
     document.getElementById('importLog').innerHTML = '';
+    document.getElementById('importFileHelp').textContent = 'Supported formats: CSV, Excel (.xlsx, .xls)';
 }
 
 // Preview Import
 function previewImport() {
     const fileInput = document.getElementById('importFile');
-    const file = fileInput.files[0];
+    const file = fileInput.files.item(0);
     
     if (!file) {
-        alert('Please select a file to import');
+        document.getElementById('importFileHelp').textContent = 'Choose a CSV or Excel file before previewing.';
         return;
     }
     
-    const formData = new FormData();
-    formData.append('import_file', file);
+    const formData = new FormData(document.getElementById('importForm'));
     formData.append('action', 'preview');
-    
-    // Add form options
-    const checkboxes = document.querySelectorAll('#importForm input[type="checkbox"]');
-    checkboxes.forEach(checkbox => {
-        formData.append(checkbox.name, checkbox.checked ? '1' : '0');
-    });
+
+    const previewButton = document.getElementById('previewImportButton');
+    previewButton.disabled = true;
+    document.getElementById('importButton').disabled = true;
     
     fetch('/admin/users/import-preview', {
         method: 'POST',
@@ -377,12 +369,16 @@ function previewImport() {
             displayImportPreview(data.preview);
             document.getElementById('importButton').disabled = false;
         } else {
+            document.getElementById('importButton').disabled = true;
             alert('Error: ' + data.message);
         }
     })
     .catch(error => {
         console.error('Error:', error);
         alert('An error occurred while previewing the import');
+    })
+    .finally(() => {
+        previewButton.disabled = !fileInput.files.length;
     });
 }
 
@@ -395,41 +391,47 @@ function displayImportPreview(preview) {
     
     // Create preview table
     const previewTable = document.getElementById('previewTable');
+    previewTable.replaceChildren();
     if (preview.sample_data && preview.sample_data.length > 0) {
-        let tableHTML = '<table class="admin-table admin-table-sm"><thead><tr>';
-        
-        // Table headers
+        const table = document.createElement('table');
+        table.className = 'admin-table admin-table-sm';
+        const thead = table.createTHead();
+        const headerRow = thead.insertRow();
         const headers = Object.keys(preview.sample_data[0]);
         headers.forEach(header => {
-            tableHTML += `<th>${header}</th>`;
+            const th = document.createElement('th');
+            th.textContent = header;
+            headerRow.appendChild(th);
         });
-        tableHTML += '</tr></thead><tbody>';
-        
-        // Table rows (show first 5 rows)
+
+        const tbody = table.createTBody();
         preview.sample_data.slice(0, 5).forEach(row => {
-            tableHTML += '<tr>';
+            const tableRow = tbody.insertRow();
             headers.forEach(header => {
-                tableHTML += `<td>${row[header] || ''}</td>`;
+                const td = tableRow.insertCell();
+                td.textContent = row[header] ?? '';
             });
-            tableHTML += '</tr>';
         });
-        
-        tableHTML += '</tbody></table>';
-        
+
+        previewTable.appendChild(table);
+
         if (preview.sample_data.length > 5) {
-            tableHTML += `<p class="admin-preview-note">Showing first 5 of ${preview.sample_data.length} rows</p>`;
+            const note = document.createElement('p');
+            note.className = 'admin-preview-note';
+            note.textContent = `Showing first 5 of ${preview.sample_data.length} rows`;
+            previewTable.appendChild(note);
         }
-        
-        previewTable.innerHTML = tableHTML;
     } else {
-        previewTable.innerHTML = '<p>No data to preview</p>';
+        const emptyMessage = document.createElement('p');
+        emptyMessage.textContent = 'No data to preview';
+        previewTable.appendChild(emptyMessage);
     }
 }
 
 // Submit Import
 function submitImport() {
     const fileInput = document.getElementById('importFile');
-    const file = fileInput.files[0];
+    const file = fileInput.files.item(0);
     
     if (!file) {
         alert('Please select a file to import');
@@ -440,19 +442,12 @@ function submitImport() {
         return;
     }
     
-    // Close import modal and show progress modal
+    const formData = new FormData(document.getElementById('importForm'));
+    formData.append('action', 'import');
+
+    // Close after collecting file and options; closing resets the form.
     closeImportModal();
     document.getElementById('importProgressModal').style.display = 'flex';
-    
-    const formData = new FormData();
-    formData.append('import_file', file);
-    formData.append('action', 'import');
-    
-    // Add form options
-    const checkboxes = document.querySelectorAll('#importForm input[type="checkbox"]');
-    checkboxes.forEach(checkbox => {
-        formData.append(checkbox.name, checkbox.checked ? '1' : '0');
-    });
     
     // Use XMLHttpRequest for progress tracking
     const xhr = new XMLHttpRequest();
@@ -532,11 +527,14 @@ document.addEventListener('DOMContentLoaded', function() {
     const fileInput = document.getElementById('importFile');
     if (fileInput) {
         fileInput.addEventListener('change', function() {
-            const fileName = this.files[0]?.name || '';
-            const fileLabel = this.nextElementSibling;
-            if (fileLabel && fileLabel.classList.contains('admin-form-help')) {
-                fileLabel.textContent = fileName ? `Selected: ${fileName}` : 'Supported formats: CSV, Excel (.xlsx, .xls)';
-            }
+            const file = this.files.item(0);
+            document.getElementById('importFileHelp').textContent = file
+                ? `Selected: ${file.name}`
+                : 'Supported formats: CSV, Excel (.xlsx, .xls)';
+            document.getElementById('previewImportButton').disabled = !file;
+            document.getElementById('importButton').disabled = true;
+            document.getElementById('importPreview').style.display = 'none';
+            document.getElementById('previewTable').replaceChildren();
         });
     }
 });

@@ -3,120 +3,91 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="admin-page">
-    <div class="admin-page-header">
-        <h2 class="admin-page-title">Dashboard</h2>
-        <p class="admin-page-description">Welcome to your admin panel</p>
-    </div>
+<div class="admin-page admin-dashboard">
+    <header class="admin-dashboard-hero">
+        <div class="admin-dashboard-intro">
+            <span class="admin-dashboard-eyebrow">ADMINISTRATION</span>
+            <h2 class="admin-page-title">Welcome back, {{ user.display_name|default(user.username)|default('Administrator') }}</h2>
+            <p class="admin-page-description">A clear view of your site and the tools you use to manage it.</p>
+        </div>
+        <div class="admin-dashboard-hero-actions">
+            <a href="/admin/users/create" class="admin-button admin-button-primary">Add user</a>
+            <a href="/" class="admin-button admin-button-secondary">View site</a>
+        </div>
+    </header>
 
-    <!-- Stats Grid -->
-    <div class="admin-stats-grid">
-        <div class="admin-stat-card">
-            <div class="admin-stat-icon admin-stat-icon-users">
-                <i class="admin-icon-users"></i>
-            </div>
-            <div class="admin-stat-content">
-                <h3 class="admin-stat-number">{{ stats.total_users }}</h3>
-                <p class="admin-stat-label">Total Users</p>
+    <section class="admin-dashboard-overview" aria-labelledby="dashboard-overview-title">
+        <div class="admin-dashboard-section-heading">
+            <div>
+                <h3 id="dashboard-overview-title">At a glance</h3>
+                <p>Current totals from your site.</p>
             </div>
         </div>
 
-        <div class="admin-stat-card">
-            <div class="admin-stat-icon admin-stat-icon-content">
-                <i class="admin-icon-content"></i>
-            </div>
-            <div class="admin-stat-content">
-                <h3 class="admin-stat-number">{{ stats.total_content }}</h3>
-                <p class="admin-stat-label">Content Items</p>
-            </div>
-        </div>
-
-        <div class="admin-stat-card">
-            <div class="admin-stat-icon admin-stat-icon-media">
-                <i class="admin-icon-media"></i>
-            </div>
-            <div class="admin-stat-content">
-                <h3 class="admin-stat-number">{{ stats.total_media }}</h3>
-                <p class="admin-stat-label">Media Files</p>
-            </div>
-        </div>
-
-        <div class="admin-stat-card">
-            <div class="admin-stat-icon admin-stat-icon-activity">
-                <i class="admin-icon-activity"></i>
-            </div>
-            <div class="admin-stat-content">
-                <h3 class="admin-stat-number">{{ stats.recent_logins }}</h3>
-                <p class="admin-stat-label">Recent Logins</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Quick Actions -->
-    <div class="admin-section">
-        <h3 class="admin-section-title">Quick Actions</h3>
-        <div class="admin-actions-grid">
-            
-            <a href="/admin/users/create" class="admin-action-card">
-                <div class="admin-action-icon">
-                    <i class="admin-icon-user-plus"></i>
+        <div class="admin-stats-grid admin-dashboard-stats">
+            <article class="admin-stat-card admin-dashboard-stat">
+                <div class="admin-dashboard-stat-mark admin-dashboard-stat-users" aria-hidden="true">U</div>
+                <div class="admin-stat-content">
+                    <p class="admin-stat-label">Total users</p>
+                    <p class="admin-stat-number">{{ stats.total_users|default(0)|number_format }}</p>
                 </div>
-                <h4 class="admin-action-title">Add User</h4>
-                <p class="admin-action-description">Create new user account</p>
+                <a href="/admin/users" class="admin-dashboard-stat-link" aria-label="Manage users">Manage</a>
+            </article>
+
+            <article class="admin-stat-card admin-dashboard-stat">
+                <div class="admin-dashboard-stat-mark admin-dashboard-stat-media" aria-hidden="true">M</div>
+                <div class="admin-stat-content">
+                    <p class="admin-stat-label">Media files</p>
+                    <p class="admin-stat-number">{{ stats.total_media|default(0)|number_format }}</p>
+                </div>
+            </article>
+
+            <article class="admin-stat-card admin-dashboard-stat">
+                <div class="admin-dashboard-stat-mark admin-dashboard-stat-logins" aria-hidden="true">L</div>
+                <div class="admin-stat-content">
+                    <p class="admin-stat-label">Recent logins</p>
+                    <p class="admin-stat-number">{{ stats.recent_logins|default(0)|number_format }}</p>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="admin-dashboard-shortcuts" aria-labelledby="dashboard-shortcuts-title">
+        <div class="admin-dashboard-section-heading">
+            <div>
+                <h3 id="dashboard-shortcuts-title">Manage your site</h3>
+                <p>Jump directly to a common administration task.</p>
+            </div>
+        </div>
+
+        <div class="admin-dashboard-link-grid">
+            <a href="/admin/users" class="admin-dashboard-link-card">
+                <span class="admin-dashboard-link-mark admin-dashboard-link-users" aria-hidden="true">01</span>
+                <span class="admin-dashboard-link-copy">
+                    <strong>Users</strong>
+                    <span>Review accounts and permissions</span>
+                </span>
+                <span class="admin-dashboard-link-arrow" aria-hidden="true">&rarr;</span>
             </a>
 
-            <a href="/admin/settings" class="admin-action-card">
-                <div class="admin-action-icon">
-                    <i class="admin-icon-cog"></i>
-                </div>
-                <h4 class="admin-action-title">Settings</h4>
-                <p class="admin-action-description">Configure your application</p>
+            <a href="/admin/plugins" class="admin-dashboard-link-card">
+                <span class="admin-dashboard-link-mark admin-dashboard-link-plugins" aria-hidden="true">02</span>
+                <span class="admin-dashboard-link-copy">
+                    <strong>Plugins</strong>
+                    <span>Manage contributed and custom plugins</span>
+                </span>
+                <span class="admin-dashboard-link-arrow" aria-hidden="true">&rarr;</span>
             </a>
 
-            <a href="/admin/cache/clear" class="admin-action-card">
-                <div class="admin-action-icon">
-                    <i class="admin-icon-refresh"></i>
-                </div>
-                <h4 class="admin-action-title">Clear Cache</h4>
-                <p class="admin-action-description">Clear application cache</p>
+            <a href="/admin/settings" class="admin-dashboard-link-card">
+                <span class="admin-dashboard-link-mark admin-dashboard-link-settings" aria-hidden="true">03</span>
+                <span class="admin-dashboard-link-copy">
+                    <strong>Settings</strong>
+                    <span>Configure your application</span>
+                </span>
+                <span class="admin-dashboard-link-arrow" aria-hidden="true">&rarr;</span>
             </a>
         </div>
-    </div>
-
-    <!-- Recent Activity -->
-    <div class="admin-section">
-        <h3 class="admin-section-title">Recent Activity</h3>
-        <div class="admin-activity-list">
-            <div class="admin-activity-item">
-                <div class="admin-activity-icon">
-                    <i class="admin-icon-user"></i>
-                </div>
-                <div class="admin-activity-content">
-                    <p class="admin-activity-text">New user <strong>john_doe</strong> registered</p>
-                    <span class="admin-activity-time">2 minutes ago</span>
-                </div>
-            </div>
-
-            <div class="admin-activity-item">
-                <div class="admin-activity-icon">
-                    <i class="admin-icon-content"></i>
-                </div>
-                <div class="admin-activity-content">
-                    <p class="admin-activity-text">Content <strong>Blog Post</strong> was published</p>
-                    <span class="admin-activity-time">1 hour ago</span>
-                </div>
-            </div>
-
-            <div class="admin-activity-item">
-                <div class="admin-activity-icon">
-                    <i class="admin-icon-settings"></i>
-                </div>
-                <div class="admin-activity-content">
-                    <p class="admin-activity-text">System settings were updated</p>
-                    <span class="admin-activity-time">3 hours ago</span>
-                </div>
-            </div>
-        </div>
-    </div>
+    </section>
 </div>
 {% endblock %}

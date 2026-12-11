@@ -215,10 +215,14 @@ class CurrentUser
                 ]);
                 return true;
             }
-            \appEvents()->invokeEvents(Events::AUTH_LOGIN_FAILED);
+            \appEvents()->invokeEvents(Events::AUTH_LOGIN_FAILED, [
+                'email' => $this->user?->getEmail()
+            ]);
             return false;
         } catch (Exception $e) {
-            \appEvents()->invokeEvents(Events::AUTH_LOGIN_FAILED);
+            \appEvents()->invokeEvents(Events::AUTH_LOGIN_FAILED, [
+                'email' => $this->user?->getEmail()
+            ]);
             $this->logger->error('Failed to create user session', [
                 'error' => $e->getMessage(),
                 'user_id' => $this->userId
@@ -483,6 +487,7 @@ class CurrentUser
      */
     public static function normalLoginUser(Request $request, string $name_or_email, string $password)
     {
+         $sessionCreationAttempted = false;
          try {
                 // Validate required fields
                 if (empty($name_or_email) || empty($password)) {
@@ -546,6 +551,7 @@ class CurrentUser
                 $session->setUser($user);
                 $session->setUserData($user->toArray());
 
+                $sessionCreationAttempted = true;
                 if ($session->create()) {
                     // Set session cookie
                     $settings = new Settings($database);
@@ -577,21 +583,18 @@ class CurrentUser
                         'ip' => $request->getClientIp()
                     ]);
 
-                    appEvents()->invokeEvents(Events::AUTH_LOGIN, ['session_id' => $sessionId]);
-
                     return $response;
                 } else {
-                    appEvents()->invokeEvents(Events::AUTH_LOGIN_FAILED, [
-                        'email' => $name_or_email
-                    ]);
                     throw new RuntimeException("Failed to create session");
                 }
 
             } catch (Exception $e) {
 
-                appEvents()->invokeEvents(Events::AUTH_LOGIN_FAILED, [
-                    'email' => $name_or_email
-                ]);
+                if (!$sessionCreationAttempted) {
+                    appEvents()->invokeEvents(Events::AUTH_LOGIN_FAILED, [
+                        'email' => $name_or_email
+                    ]);
+                }
                 getAppContainer()->get('logger')->error('Login failed', [
                     'error' => $e->getMessage(),
                     'email' => $name_or_email ?? 'unknown',

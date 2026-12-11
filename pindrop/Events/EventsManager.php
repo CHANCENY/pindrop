@@ -2,23 +2,41 @@
 
 namespace Simp\Pindrop\Events;
 
-use DI\DependencyException;
-use DI\NotFoundException;
 use Simp\Pindrop\Events\SystemEvents\Events;
 use Simp\Pindrop\Plugin\PluginManager;
 
 class EventsManager
 {
-    protected array $events;
-    protected array $eventListeners;
+    protected array $events = [];
+    protected array $eventListeners = [];
+    private ?string $registrySignature = null;
 
     public function __construct(protected PluginManager $pluginManager)
     {
-        $this->events = $this->loadEvents();
-        $this->eventListeners = $this->loadSubscribers();
+        $this->refreshRegistry();
     }
 
-    protected function loadEvents(): array
+    private function refreshRegistry(): void
+    {
+        $enabledPlugins = $this->pluginManager->getEnabledPlugins();
+        $pluginState = array_map(
+            static fn($pluginId, $plugin): array => [$pluginId, $plugin['path'] ?? null],
+            array_keys($enabledPlugins),
+            array_values($enabledPlugins)
+        );
+        $signature = hash('sha256', serialize($pluginState));
+
+        if ($signature === $this->registrySignature) {
+            return;
+        }
+
+        $events = $this->loadEvents($enabledPlugins);
+        $this->events = $events;
+        $this->eventListeners = $this->loadSubscribers($enabledPlugins, $events);
+        $this->registrySignature = $signature;
+    }
+
+    protected function loadEvents(array $enabledPlugins): array
     {
         // load all defaults events
         $defaultEvents = new \ReflectionClass(Events::class);
@@ -53,7 +71,7 @@ class EventsManager
                 }
             }
             return null;
-        }, $this->pluginManager->getEnabledPlugins());
+        }, $enabledPlugins);
 
         foreach (array_filter($pluginEventsFiles) as $file) {
 
@@ -71,7 +89,7 @@ class EventsManager
         return $events;
     }
 
-    protected function loadSubscribers(): array
+    protected function loadSubscribers(array $enabledPlugins, array $events): array
     {
         $pluginEventsSubscriberFiles = array_map(function ($plugin): ?string {
             $path = $plugin['path'] . DIRECTORY_SEPARATOR . "src" . DIRECTORY_SEPARATOR . "Plugin" . DIRECTORY_SEPARATOR . "Events" . DIRECTORY_SEPARATOR . "EventsSubscriber.php";
@@ -99,7 +117,7 @@ class EventsManager
                 }
             }
             return null;
-        }, $this->pluginManager->getEnabledPlugins());
+        }, $enabledPlugins);
 
         $subscribers = [];
         foreach (array_filter($pluginEventsSubscriberFiles) as $file) {
@@ -108,7 +126,7 @@ class EventsManager
                 $object = $reflection->newInstance();
                 if ($object instanceof EventsSubscriberInterface) {
                     $subs = $object->getSubscribedEvents();
-                    foreach ($this->events as $key => $event) {
+                    foreach ($events as $event) {
                         if (!empty($subs[$event])) {
                             $subscribers[$event][] = $subs[$event];
                         }
@@ -130,23 +148,37 @@ class EventsManager
 
     public function invokeEvents(string $eventName, array $eventArguments = []): array|null|EventEmitter
     {
-        $this->events = $this->loadEvents();
-        $this->eventListeners = $this->loadSubscribers();
-        $eventEmitter = $this->buildEventEmitter($eventArguments);
+        $this->refreshRegistry();
+        $resultsStore = $eventArguments;
         $eventSubscribers = $this->eventListeners[$eventName] ?? [];
 
-        $resultsStore = [];
         foreach ($eventSubscribers as $eventSubscriber) {
-
-            if (!empty($resultsStore)) {
-                $eventEmitter = $this->buildEventEmitter($resultsStore);
+            $eventEmitter = $this->buildEventEmitter($resultsStore);
+            try {
+                $listenerResult = call_user_func($eventSubscriber, $eventEmitter);
+            } catch (\Throwable $e) {
+                error_log(sprintf(
+                    '[Pindrop] Listener failed for event "%s": %s',
+                    $eventName,
+                    $e->getMessage()
+                ));
+                throw $e;
             }
-            $resultsStore = call_user_func_array($eventSubscriber, ['event' => $eventEmitter]);
+
+            if ($listenerResult === null) {
+                $resultsStore = $eventEmitter->raw;
+            } elseif ($listenerResult instanceof EventEmitter) {
+                $resultsStore = $listenerResult->raw;
+            } elseif (is_array($listenerResult)) {
+                $resultsStore = $listenerResult;
+            } else {
+                throw new \UnexpectedValueException(
+                    sprintf('Listeners for event "%s" must return an array, EventEmitter, or null.', $eventName)
+                );
+            }
         }
 
-        $eventEmitter = $this->buildEventEmitter($resultsStore);
-
-        return $eventEmitter->raw;
+        return $resultsStore;
     }
 
 }

@@ -323,6 +323,8 @@ class PluginManager
     {
         $directories = [
             $this->pluginRoot,
+            $this->pluginRoot . '/contrib',
+            $this->pluginRoot . '/custom',
             $this->configRoot,
         ];
         foreach ($directories as $directory) {
@@ -341,26 +343,60 @@ class PluginManager
             return;
         }
 
-        $iterator = new \DirectoryIterator($this->pluginRoot);
+        $this->discoverPluginDirectory($this->pluginRoot . '/contrib', 'contrib');
+        $this->discoverPluginDirectory($this->pluginRoot . '/custom', 'custom');
 
+        // Keep legacy modules/{plugin} directories discoverable while projects
+        // migrate into the contrib/custom structure. Root-level modules are
+        // classified as custom and uploaded packages are always placed in contrib.
+        $iterator = new \DirectoryIterator($this->pluginRoot);
+        foreach ($iterator as $item) {
+            if (!$item->isDir() || $item->isDot()) {
+                continue;
+            }
+
+            if (in_array($item->getBasename(), ['contrib', 'custom'], true)) {
+                continue;
+            }
+
+            $this->discoverPlugin($item->getPathname(), 'custom');
+        }
+    }
+
+    private function discoverPluginDirectory(string $directory, string $category): void
+    {
+        if (!is_dir($directory)) {
+            return;
+        }
+
+        $iterator = new \DirectoryIterator($directory);
         foreach ($iterator as $item) {
             if ($item->isDir() && !$item->isDot()) {
-                $pluginId = $item->getBasename();
-                $pluginPath = $item->getPathname();
-
-                $data = Yaml::parseFile($pluginPath . '/info.yml');
-
-                $this->plugins[$pluginId] = [
-                    'id' => $pluginId,
-                    'path' => $pluginPath,
-                    'info_file' => $pluginPath . '/info.yml',
-                    'enabled' => false,
-                    'installed' => false,
-                    'config' => null,
-                    ...$data
-                ];
+                $this->discoverPlugin($item->getPathname(), $category);
             }
         }
+    }
+
+    private function discoverPlugin(string $pluginPath, string $category): void
+    {
+        $infoFile = $pluginPath . '/info.yml';
+        if (!is_file($infoFile)) {
+            return;
+        }
+
+        $pluginId = basename($pluginPath);
+        $data = Yaml::parseFile($infoFile) ?? [];
+
+        $this->plugins[$pluginId] = [
+            'id' => $pluginId,
+            'path' => $pluginPath,
+            'info_file' => $infoFile,
+            'category' => $category,
+            'enabled' => false,
+            'installed' => false,
+            'config' => null,
+            ...$data
+        ];
     }
 
     /**
@@ -796,7 +832,7 @@ class PluginManager
             // Save plugin state
             $this->savePluginState();
 
-            \appEvents()->invokeEvents(Events::PLUGIN_INSTALLED, ['plugin_id' => $pluginId, 'container' => $this->container]);
+            \appEvents()->invokeEvents(Events::PLUGIN_ENABLED, ['plugin_id' => $pluginId]);
 
             return true;
 
@@ -833,10 +869,10 @@ class PluginManager
                 $this->unregisterPluginServiceDefinitions($pluginId, $this->pluginServices[$pluginId]);
             }
 
-            \appEvents()->invokeEvents(Events::PLUGIN_UNINSTALLED, ['plugin_id' => $pluginId, 'container' => $this->container]);
-
             // Save plugin state
             $this->savePluginState();
+
+            \appEvents()->invokeEvents(Events::PLUGIN_DISABLED, ['plugin_id' => $pluginId]);
 
             return true;
 
@@ -906,6 +942,8 @@ class PluginManager
             // Save plugin state
             $this->savePluginState();
 
+            \appEvents()->invokeEvents(Events::PLUGIN_INSTALLED, ['plugin_id' => $pluginId]);
+
             return true;
 
         } catch (Exception $e) {
@@ -948,6 +986,8 @@ class PluginManager
 
             // Save plugin state
             $this->savePluginState();
+
+            \appEvents()->invokeEvents(Events::PLUGIN_UNINSTALLED, ['plugin_id' => $pluginId]);
 
             return true;
 
@@ -1137,6 +1177,21 @@ class PluginManager
 
         // Re-discover plugins
         $this->discoverPlugins();
+
+        // Discovery creates fresh state entries. Preserve the persisted state
+        // for plugins that were already known.
+        foreach ($previousPlugins as $pluginId => $plugin) {
+            if (!isset($this->plugins[$pluginId])) {
+                continue;
+            }
+
+            $this->plugins[$pluginId]['enabled'] = $plugin['enabled'];
+            $this->plugins[$pluginId]['installed'] = $plugin['installed'];
+            $this->plugins[$pluginId]['installed_at'] = $plugin['installed_at'] ?? null;
+            $this->plugins[$pluginId]['version'] = $plugin['version'] ?? 'unknown';
+        }
+
+        $this->loadInstalledPlugins();
 
         // Find newly discovered plugins
         $newPlugins = [];

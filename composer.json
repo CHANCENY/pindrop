@@ -6,7 +6,11 @@
     "autoload": {
         "psr-4": {
             "Simp\\Pindrop\\": "pindrop/",
-            "Simp\\Pindrop\\Modules\\": "modules/",
+            "Simp\\Pindrop\\Modules\\": [
+                "modules/contrib/",
+                "modules/custom/",
+                "modules/"
+            ],
             "Simp\\Pindrop\\Services\\": "services/",
             "Simp\\Pindrop\\Controllers\\": "controllers/",
             "Simp\\Pindrop\\Helpers\\": "helpers/",
@@ -65,7 +69,9 @@
      "extra": {
         "merge-plugin": {
             "include": [
-                "modules/*/composer.json"
+                "modules/*/composer.json",
+                "modules/contrib/*/composer.json",
+                "modules/custom/*/composer.json"
             ],
             "recurse": true,
             "merge-dev": true

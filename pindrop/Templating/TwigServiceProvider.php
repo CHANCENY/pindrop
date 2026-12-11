@@ -36,7 +36,12 @@ class TwigServiceProvider
             // Aliases for convenience
             TwigEngine::class => fn(\DI\Container $c) => $c->get('twig.engine'),
             'twig' => fn(\DI\Container $c) => $c->get('twig.engine'),
-            'library' => fn(Container $c) => new LibraryAssets($c->get('database')),
+            'library' => fn(Container $c) => new LibraryAssets(
+                $c->get('database'),
+                $c->get('cache'),
+                $c->get('plugin.manager'),
+                $c->get(EnvServiceProvider::class)
+            ),
         ];
 
         $builder->addDefinitions($definitions);

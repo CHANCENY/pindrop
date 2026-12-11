@@ -8,7 +8,6 @@ use DI\NotFoundException;
 use Simp\Pindrop\Database\DatabaseException;
 use Simp\Pindrop\Database\DatabaseService;
 use Simp\Pindrop\Entity\User\User;
-use Simp\Pindrop\Events\SystemEvents\Events;
 use Simp\Pindrop\Logger\LoggerInterface;
 
 abstract class StorageEntity implements ContentEntityInterface
@@ -308,7 +307,6 @@ abstract class StorageEntity implements ContentEntityInterface
             $this->saveDynamicFields($nodeId);
 
             $this->database->commit();
-            \appEvents()->invokeEvents(Events::ENTITY_SAVED, ['entity' => $this]);
             return true;
         } catch (\Exception $e) {
 
@@ -369,11 +367,7 @@ abstract class StorageEntity implements ContentEntityInterface
                 'id' => $this->id
             ];
 
-            \appEvents()->invokeEvents(Events::ENTITY_UPDATING, ['entity' => &$values]);
-            
             $this->database->query($sql, ...$values);
-
-            \appEvents()->invokeEvents(Events::ENTITY_UPDATED, ['entity' => $values]);
 
             return $this->id;
         }
@@ -424,9 +418,7 @@ abstract class StorageEntity implements ContentEntityInterface
                 'published_at' => $this->publishedAt?->format("Y-m-d H:i:s") ?? null,
             ];
 
-            \appEvents()->invokeEvents(Events::ENTITY_CREATING, ['entity' => &$values]);
             $this->database->query($sql, ...$values);
-            \appEvents()->invokeEvents(Events::ENTITY_CREATED, ['entity' => $values]);
             
             return $this->database->lastInsertId();
         }
@@ -451,15 +443,11 @@ abstract class StorageEntity implements ContentEntityInterface
         if ($existing) {
             // Update existing record
             $sql = "UPDATE {$tableName} SET {$dataField} = ? WHERE {$referenceField} = ?";
-            \appEvents()->invokeEvents(Events::ENTITY_UPDATING_DYN_FIELDS, ['fields' => &$dynamicData]);
             $this->database->query($sql, ...$values = [json_encode($dynamicData), $nodeId]);
-            \appEvents()->invokeEvents(Events::ENTITY_UPDATED_DYN_FIELDS, ['fields' => $dynamicData]);
         } else {
             // Insert new record
             $sql = "INSERT INTO {$tableName} ({$referenceField}, {$dataField}) VALUES (?, ?)";
-            \appEvents()->invokeEvents(Events::ENTITY_CREATING_DYN_FIELDS, ['fields' => &$dynamicData]);
             $this->database->query($sql,...$values =  [$nodeId, json_encode($dynamicData)]);
-            \appEvents()->invokeEvents(Events::ENTITY_CREATED_DYN_FIELDS, ['fields' => $dynamicData]);
         }
     }
 
@@ -699,7 +687,6 @@ abstract class StorageEntity implements ContentEntityInterface
         try {
             $database->beginTransaction();
 
-            \appEvents()->invokeEvents(Events::ENTITY_DELETING, ['entity_id'=> $id]);
             // Soft delete from node_data
             $sql = "UPDATE node_data SET deleted_at = NOW() WHERE id = ?";
             $database->query($sql, $id);
@@ -715,10 +702,6 @@ abstract class StorageEntity implements ContentEntityInterface
             
             $database->commit();
 
-            \appEvents()->invokeEvents(Events::ENTITY_DELETED, ['entity_id'=> $id]);
-
-            \appEvents()->invokeEvents(Events::ENTITY_REMOVED, ['entity_id'=> $id]);
-            
             $logger->info('Content entity deleted', [
                 'id' => $id,
                 'entity_type' => static::class

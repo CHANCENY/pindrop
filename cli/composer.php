@@ -19,6 +19,8 @@ $cliPrinter->printLine("System checking...", GREEN);
 
 $directories = [
     __DIR__ . "/../modules",
+    __DIR__ . "/../modules/contrib",
+    __DIR__ . "/../modules/custom",
     __DIR__ . "/../config/sync",
     __DIR__ . "/../sites"
 ];
@@ -37,7 +39,7 @@ $mandatoryPlugins = [
 ];
 
 foreach ($mandatoryPlugins as $plugin) {
-    $pluginPath = __DIR__ . "/../modules/$plugin";
+    $pluginPath = __DIR__ . "/../modules/contrib/$plugin";
     if (!is_dir($pluginPath)) {
         downloadPlugin($cliPrinter, $plugin);
     }
@@ -98,7 +100,7 @@ function downloadPlugin(\CLIPrinter $printer, string $plugin_id): void
             $finished = exec($command, $output, $exitCode);
 
             if ($exitCode === 0) {
-                $pluginsPath = __DIR__ . "/../modules";
+                $pluginsPath = __DIR__ . "/../modules/contrib";
                 if (!is_dir($pluginsPath)) {
                     mkdir($pluginsPath, 0777, true);
                 }

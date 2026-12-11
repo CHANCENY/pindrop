@@ -4,21 +4,6 @@ namespace Simp\Pindrop\Events\SystemEvents;
 
 class Events
 {
-    public const string ENTITY_CREATING = 'entity.creating';
-    public const string ENTITY_CREATED  = 'entity.created';
-
-    public const string ENTITY_CREATING_DYN_FIELDS = 'entity.dyn.creating';
-    public const string ENTITY_CREATED_DYN_FIELDS  = 'entity.dyn.created';
-
-    public const string ENTITY_UPDATING = 'entity.updating';
-    public const string ENTITY_UPDATED  = 'entity.updated';
-
-    public const string ENTITY_UPDATING_DYN_FIELDS = 'entity.dyn.updating';
-    public const string ENTITY_UPDATED_DYN_FIELDS  = 'entity.dyn.updated';
-
-    public const string ENTITY_DELETING = 'entity.deleting';
-    public const string ENTITY_DELETED  = 'entity.deleted';
-
     public const string USER_CREATING = 'user.creating';
     public const string USER_CREATED  = 'user.created';
 
@@ -34,9 +19,6 @@ class Events
 
     public const string AUTH_PASSWORD_RESET = 'auth.password_reset';
 
-    public const string ENTITY_SAVED   = 'entity.saved';
-    public const string ENTITY_REMOVED = 'entity.removed';
-
     public const string REQUEST_RECEIVED = 'request.received';
     public const string REQUEST_HANDLED  = 'request.handled';
 
@@ -49,6 +31,8 @@ class Events
 
     public const string PLUGIN_INSTALLED = "plugin.installed";
     public const string PLUGIN_UNINSTALLED = "plugin.uninstalled";
+    public const string PLUGIN_ENABLED = "plugin.enabled";
+    public const string PLUGIN_DISABLED = "plugin.disabled";
 
     public const string TWO_FACTOR_AUTHENTICATION_REQUIRED = "2fa.required";
 

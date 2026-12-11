@@ -4,12 +4,7 @@ declare(strict_types=1);
 
 namespace Simp\Pindrop\Templating;
 
-use DI\DependencyException;
-use DI\NotFoundException;
 use Simp\Pindrop\Events\SystemEvents\Events;
-use Simp\Pindrop\FileSystem\FileSystem;
-use Simp\Pindrop\Message\Message;
-use Simp\Pindrop\Modules\commerce_store\src\Autocomplete\AutocompleteOrderNumber;
 use Simp\Pindrop\Plugin\PluginManager;
 use Simp\Pindrop\Routing\Url;
 use Simp\Pindrop\Theme\ThemeManager;
@@ -20,8 +15,6 @@ use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Twig\Extension\DebugExtension;
 use Twig\Extension\StringLoaderExtension;
-use Twig\TwigFilter;
-use Twig\TwigFunction;
 
 /**
  * Twig Engine
@@ -32,12 +25,14 @@ class TwigEngine
 {
     private Environment $twig;
     private FilesystemLoader $loader;
+    private readonly CoreTwigExtension $coreTwigExtension;
     
     public function __construct(
         private readonly ThemeManager $themeManager,
         private readonly EnvServiceProvider $envProvider,
         private readonly ?Container $container = null
     ) {
+        $this->coreTwigExtension = new CoreTwigExtension($this->themeManager, $this->envProvider, $this->container);
         $this->initializeTwig();
     }
     
@@ -59,8 +54,7 @@ class TwigEngine
         // Add extensions
         $this->addExtensions();
         
-        // Add global functions
-        $this->addGlobalFunctions();
+        $this->addGlobalVariables();
     }
     
     /**
@@ -82,17 +76,16 @@ class TwigEngine
             }
         }
 
-       $otherSources = \getAppContainer()->get('plugin.manager')->getPluginTemplateSources();
-       foreach ($otherSources as $source) {
-           if (str_ends_with($source, '/templates')) {
-               // remove templates from path
-               $source = substr($source, 0, -10);
-               $namespace = substr($source, strripos($source, '/')+1, strlen($source));
-
-              
-               $this->loader->addPath($source. DIRECTORY_SEPARATOR. 'templates', $namespace);
+        if ($this->container?->has('plugin.manager')) {
+            $otherSources = $this->container->get('plugin.manager')->getPluginTemplateSources();
+            foreach ($otherSources as $source) {
+                if (str_ends_with($source, '/templates')) {
+                    $source = substr($source, 0, -10);
+                    $namespace = substr($source, strripos($source, '/') + 1);
+                    $this->loader->addPath($source . DIRECTORY_SEPARATOR . 'templates', $namespace);
+                }
            }
-       }
+        }
     }
     
     /**
@@ -101,7 +94,7 @@ class TwigEngine
     private function getTwigConfig(): array
     {
         $env   = getenv('APP_ENV')   ?: 'development';
-        $debug = (bool)(getenv('APP_DEBUG') ?: ($env !== 'production'));
+        $debug = (bool) (getenv('APP_DEBUG') ?: $env !== 'production');
 
         // Template cache is enabled automatically in production unless
         // explicitly disabled via TWIG_CACHE=false.
@@ -109,7 +102,7 @@ class TwigEngine
         // immediately without clearing any cache.
         $cacheEnv = getenv('TWIG_CACHE');
         if ($cacheEnv === false || $cacheEnv === '') {
-            $cacheEnabled = ($env === 'production');
+            $cacheEnabled = $env === 'production';
         } else {
             $cacheEnabled = filter_var($cacheEnv, FILTER_VALIDATE_BOOLEAN);
         }
@@ -146,140 +139,82 @@ class TwigEngine
         
         // String loader extension
         $this->twig->addExtension(new StringLoaderExtension());
+        $this->twig->addExtension($this->coreTwigExtension);
+        $this->addPluginExtensions();
     }
     
     /**
-     * Add global functions and variables
+     * Add configured plugin extensions
      */
-    private function addGlobalFunctions(): void
+    private function addPluginExtensions(): void
     {
-        // Theme functions
-        $this->twig->addFunction(new \Twig\TwigFunction('theme_asset', $this->getThemeAsset(...)));
-        $this->twig->addFunction(new \Twig\TwigFunction('theme_url', $this->getThemeUrl(...)));
-        $this->twig->addFunction(new \Twig\TwigFunction('theme_config', $this->getThemeConfig(...)));
-        $this->twig->addFunction(new \Twig\TwigFunction('current_theme', $this->getCurrentTheme(...)));
-        
-        // Environment functions
-        $this->twig->addFunction(new \Twig\TwigFunction('env', $this->envProvider->get(...)));
-        $this->twig->addFunction(new \Twig\TwigFunction('base_path', $this->getBasePath(...)));
-        
-        // Global variables
-        $this->twig->addGlobal('app_name', $this->envProvider->get('APP_NAME', 'Pindrop CMS'));
-        $this->twig->addGlobal('app_version', $this->envProvider->get('APP_VERSION', '1.0.0'));
-        $this->twig->addGlobal('app_env', $this->envProvider->get('APP_ENV', 'development'));
-        $this->twig->addGlobal('request', Request::createFromGlobals());
-        $this->twig->addGlobal('is_login', $this->container->get('current_user')?->isLoggedIn());
-        $this->twig->addGlobal('sidebar_off', (bool) $this->envProvider->get('SIDEBAR_OFF', false));
-        $this->twig->addGlobal('__csrf_token',Url::generateToken( Request::createFromGlobals(), $_ENV['CSRF_TOKEN_SECRET']));
-
-        $this->twig->addFunction(new TwigFunction("supportLanguages", fn() => $this->supportLanguage()));
-        $this->twig->addFunction(new TwigFunction("language", fn() => $this->defaultLanguage()));
-        
-        // Add menus if container is available
-        if ($this->container && $this->container->has('menu.renderer')) {
-            try {
-                $menuRenderer = $this->container->get('menu.renderer');
-                $menus = $menuRenderer->getMenuData();
-                $m = \appEvents()->invokeEvents(Events::MENUS_ITEMS_RENDERER_READY,[$menus]);
-                if (!empty($m) && !empty($m[0])) $menus = $m[0];
-                $this->twig->addGlobal('menus', $menus);
-                
-                // Add menu functions
-                $this->twig->addFunction(new \Twig\TwigFunction('menu_group', fn(string $group) => $menuRenderer->renderGroup($group)));
-                
-                $this->twig->addFunction(new \Twig\TwigFunction('menu_data', fn(?string $userRole = null) => $menuRenderer->getMenuData($userRole)));
-                
-                $this->twig->addFunction(new \Twig\TwigFunction('menu_url', function(array $menu) use ($menuRenderer) {
-                    // Use reflection to access private method
-                    $reflection = new \ReflectionClass($menuRenderer);
-                    $method = $reflection->getMethod('generateUrl');
-                    return $method->invoke($menuRenderer, $menu);
-                }));
-                $this->addFunction(new \Twig\TwigFunction('url', function(?string $id, array $options = []){
-                    if (empty($id)) return '';
-                    return Url::routeByName($id, $options);
-                }));
-                $this->twig->addFunction(new TwigFunction('create_url', function (?string $uri){
-                    if (empty($uri)) return $uri;
-
-                    return $this->container->get('filesystem')->getPublicUrl($uri);
-
-                }));
-                $this->twig->addFunction(new TwigFunction('dump', function (...$value){
-                    dump(...$value);
-                }));
-                $this->twig->addFunction(new TwigFunction('json_decode', function (?string $value){
-                    if (empty($value)) return [];
-                    return json_decode($value, true);
-                }));
-                $this->twig->addFilter(new TwigFilter('json_decode', function (?string $value){
-                    if (empty($value)) return [];
-                    return json_decode($value, true);
-                }));
-                $this->twig->addFilter(new TwigFilter('min', fn($value) => min($value)));
-                $this->twig->addFilter(new TwigFilter('max', fn($value) => max($value)));
-
-                $this->twig->addFilter(new TwigFilter('auto_complete_order_item', function (array $item){
-                    $orderAutoComplete = $this->container->get(AutocompleteOrderNumber::class);
-
-                    return $orderAutoComplete->generateAutoCompleteString($item, $this->container);
-                }));
-
-                $this->twig->addFunction(new TwigFunction('base64encode', fn($value) => \base64_encode($value)));
-                $this->twig->addFunction(new TwigFunction('base64decode', fn($value) => \base64_decode($value)));
-
-                $this->twig->addFunction(new TwigFunction("_config", function ($plugin, $yml_filename){
-                    if (empty($plugin) || empty($yml_filename)) return '';
-                    if (is_array($plugin) || is_array($yml_filename)) return '';
-                    return $this->container->get('plugin.manager')->getPluginYamlContent($plugin, $yml_filename);
-                }));
-
-                $this->twig->addFunction(new TwigFunction("_get_session", fn($key) => $_SESSION[$key] ?? null));
-
-                $this->twig->addFunction(new TwigFunction("get_messages", fn() => Message::send()));
-
-                $this->twig->addFunction(new TwigFunction("is_route", function (string $route_name){
-                    if (!empty($GLOBALS['_SERVER']['ROUTE_ATTRIBUTES']['route_name'])) {
-                        $current_route_name = $GLOBALS['_SERVER']['ROUTE_ATTRIBUTES']['route_name'];
-                        return $route_name === $current_route_name;
-                    }
-                    return false;
-                }));
-
-                $this->twig->addFunction(new TwigFunction('backtrace',fn() => debug_backtrace()));
-
-            } catch (\Exception) {
-                // Menu service not available, skip
-            }
+        if (!$this->container?->has('plugin.manager')) {
+            return;
         }
 
-        // Add the custom filters and functions
-
-        /**@var PluginManager $pluginManager **/
+        /** @var PluginManager $pluginManager */
         $pluginManager = $this->container->get('plugin.manager');
         $extensions = $pluginManager->getPluginsYamlContent('twig.extensions');
-
         foreach ($extensions as $extension) {
-            foreach ($extension as $ext){
+            foreach ($extension as $ext) {
                 $extensionClass = trim($ext['class'] ?? '');
-                if (!empty($extensionClass)) {
-                    $this->twig->addExtension(new $extensionClass);
+                if ($extensionClass !== '') {
+                    $this->twig->addExtension(new $extensionClass());
                 }
             }
         }
+    }
 
-        $this->twig->addGlobal('asset_handler',$this->container->get('library'));
+    /**
+     * Add global variables
+     */
+    private function addGlobalVariables(): void
+    {
+        $this->twig->addGlobal('app_name', $this->envProvider->get('APP_NAME', 'Pindrop CMS'));
+        $this->twig->addGlobal('app_version', $this->envProvider->get('APP_VERSION', '1.0.0'));
+        $this->twig->addGlobal('app_env', $this->envProvider->get('APP_ENV', 'development'));
+        $request = Request::createFromGlobals();
+        $this->twig->addGlobal('request', $request);
+        $this->twig->addGlobal(
+            'is_login',
+            $this->container?->has('current_user')
+                ? $this->container->get('current_user')?->isLoggedIn()
+                : false
+        );
+        $this->twig->addGlobal('sidebar_off', (bool) $this->envProvider->get('SIDEBAR_OFF', false));
+        $csrfSecret = $_ENV['CSRF_TOKEN_SECRET'] ?? null;
+        $this->twig->addGlobal(
+            '__csrf_token',
+            \is_string($csrfSecret) && $csrfSecret !== '' ? Url::generateToken($request, $csrfSecret) : null
+        );
 
-        $customGlobals = $pluginManager->getPluginsYamlContent('twig.globals');
-        foreach ($customGlobals as $global) {
-            foreach ($global as $g) {
-                $classGlobal = $g['class'] ?? null;
-                if (!empty($classGlobal)) {
-                    $instance = new $classGlobal();
-                    if (method_exists($instance, 'getGlobals')) {
-                        $globals = $instance->getGlobals();
-                        foreach ($globals as $name => $value) {
-                            $this->twig->addGlobal($name, $value);
+        // Add menus if container is available
+        if ($this->container?->has('menu.renderer')) {
+            $menus = $this->container->get('menu.renderer')->getMenuData();
+            $eventMenus = \appEvents()->invokeEvents(Events::MENUS_ITEMS_RENDERER_READY, [$menus]);
+            if (!empty($eventMenus[0])) {
+                $menus = $eventMenus[0];
+            }
+            $this->twig->addGlobal('menus', $menus);
+        }
+
+        if ($this->container?->has('library')) {
+            $this->twig->addGlobal('asset_handler', $this->container->get('library'));
+        }
+
+        if ($this->container?->has('plugin.manager')) {
+            /** @var PluginManager $pluginManager */
+            $pluginManager = $this->container->get('plugin.manager');
+            $customGlobals = $pluginManager->getPluginsYamlContent('twig.globals');
+            foreach ($customGlobals as $global) {
+                foreach ($global as $item) {
+                    $classGlobal = $item['class'] ?? null;
+                    if (!empty($classGlobal)) {
+                        $instance = new $classGlobal();
+                        if (method_exists($instance, 'getGlobals')) {
+                            foreach ($instance->getGlobals() as $name => $value) {
+                                $this->twig->addGlobal($name, $value);
+                            }
                         }
                     }
                 }
@@ -287,55 +222,30 @@ class TwigEngine
         }
     }
 
-    /**
-     * @throws DependencyException
-     * @throws NotFoundException
-     */
     private function resolveThemeName(string $templateName): string
     {
+        if (str_starts_with($templateName, '@')) {
+            return $templateName;
+        }
+
         $list = explode('/', $templateName);
         $first = array_shift($list);
         
         $theme = $this->themeManager->getTheme($first);
-        
-        /**@var PluginManager $pluginManager */
-        $pluginManager = \getAppContainer()->get('plugin.manager');
-        $otherSources = $pluginManager->getPluginTemplateSources();
 
-        // If the template name start with @ means the template is in plugins,
-        // therefore, the first element after split "/" will be plugin id
-        if (!str_starts_with($templateName, "@")) {
-            if (empty($theme)) return $templateName;
-
-            $templatePath = $theme['templates_path'] ?? null;
-
-            if (empty($templatePath)) return $templateName;
-
-            $templatePathRoot = substr($templatePath, strlen($theme['path']), strlen($templatePath));
-
-            $newTemplatePath = [trim($templatePathRoot, '/'), ...$list];
-            $newTemplatePath = array_filter($newTemplatePath);
-
-            if (empty($newTemplatePath)) return $templateName;
-            return implode('/', $newTemplatePath);
+        if (empty($theme)) {
+            return $templateName;
         }
 
-        return $templateName;
+        $templatePath = $theme['templates_path'] ?? null;
+        if (empty($templatePath)) {
+            return $templateName;
+        }
 
-        // Old
+        $templatePathRoot = substr($templatePath, \strlen($theme['path']));
+        $newTemplatePath = array_filter([trim($templatePathRoot, '/'), ...$list]);
 
-        $plugin = $pluginManager->getPlugin(trim($first, "@"));
-
-        if (empty($plugin)) return $templateName;
-
-        $templatePath = $plugin['path'] . '/templates';
-        $templatePathRoot = substr($templatePath, strlen($plugin['path']), strlen($templatePath));
-       
-        $newTemplatePath = [trim($templatePathRoot, '/'), ...$list];
-        $newTemplatePath = array_filter($newTemplatePath);
-
-        if (empty($newTemplatePath)) return $templateName;
-        return implode('/', $newTemplatePath);
+        return empty($newTemplatePath) ? $templateName : implode('/', $newTemplatePath);
     }
 
 
@@ -377,19 +287,7 @@ class TwigEngine
      */
     public function getThemeAsset(string $asset, ?string $theme = null): string
     {
-        $themeName = $theme ?: $this->getDefaultTheme();
-        $themeData = $this->themeManager->getTheme($themeName); 
-        if (!$themeData) {
-            return $asset;
-        }
-        
-        $assetPath = $themeData['assets_path'] . '/' . ltrim($asset, '/');
-        
-        if (file_exists($assetPath)) {
-            return '/themes/' . $themeName . '/assets/' . ltrim($asset, '/');
-        }
-        
-        return $asset;
+        return $this->coreTwigExtension->getThemeAsset($asset, $theme);
     }
     
     /**
@@ -397,8 +295,7 @@ class TwigEngine
      */
     public function getThemeUrl(?string $theme = null): string
     {
-        $themeName = $theme ?: $this->getDefaultTheme();
-        return '/themes/' . $themeName;
+        return $this->coreTwigExtension->getThemeUrl($theme);
     }
     
     /**
@@ -406,25 +303,7 @@ class TwigEngine
      */
     public function getThemeConfig(?string $key = null, ?string $theme = null)
     {
-        $themeName = $theme ?: $this->getDefaultTheme();
-        $themeData = $this->themeManager->getTheme($themeName);
-        
-        if (!$themeData) {
-            return null;
-        }
-        
-        $configFile = $themeData['path'] . '/config/theme.yml';
-        
-        if (!file_exists($configFile)) {
-            return null;
-        }
-        
-        try {
-            $config = \Symfony\Component\Yaml\Yaml::parseFile($configFile);
-            return $key ? ($config[$key] ?? null) : $config;
-        } catch (\Exception) {
-            return null;
-        }
+        return $this->coreTwigExtension->getThemeConfig($key, $theme);
     }
     
     /**
@@ -432,15 +311,7 @@ class TwigEngine
      */
     public function getCurrentTheme(): ?array
     {
-        return $this->themeManager->getTheme($this->getDefaultTheme());
-    }
-    
-    /**
-     * Get default theme name
-     */
-    private function getDefaultTheme(): string
-    {
-        return $this->envProvider->get('DEFAULT_THEME', 'admin');
+        return $this->coreTwigExtension->getCurrentTheme();
     }
     
     /**
@@ -448,7 +319,7 @@ class TwigEngine
      */
     public function getBasePath(): string
     {
-        return $this->envProvider->get('BASE_PATH', '');
+        return $this->coreTwigExtension->getBasePath();
     }
     
     /**
@@ -493,30 +364,11 @@ class TwigEngine
 
     public function supportLanguage()
     {
-        if ($this->container->has('language.support.service')) return $this->container->get('language.support.service')->languages;
-        return [];
+        return $this->coreTwigExtension->supportLanguage();
     }
 
-    /**
-     * @throws DependencyException
-     * @throws NotFoundException
-     */
     public function defaultLanguage(): ?string
     {
-        $request = $this->container->get(Request::class);
-        $lang = $request->query->get('lang');
-        if (empty($lang) && $this->container->has('language.support.service')) {
-            $lang = $this->container->get('language.support.service')->getDefaultLanguage();
-        }
-        if (empty($lang)) return $lang;
-        return $lang;
-    }
-
-    private function translate(string $string): string
-    {
-        if ($this->container->has('language.support.service')) {
-            return $this->container->get('language.support.service')->translate($string,'en', $this->defaultLanguage());
-        }
-        return $string;
+        return $this->coreTwigExtension->defaultLanguage();
     }
 }
