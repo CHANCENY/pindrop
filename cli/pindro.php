@@ -15,9 +15,21 @@ $cliTools = $pluginManager->getPluginsYamlContent('pindro.commands');
 $registrableTools = [];
 
 foreach ($cliTools as $cliTool) {
-    foreach ($cliTool as $tool) {
-        if (!empty($tool['status']) && !empty($tool['script'])) {
-            $fullPath = $_ENV['ROOT'].DIRECTORY_SEPARATOR .trim($tool['script'], DIRECTORY_SEPARATOR);
+    
+    foreach ($cliTool as $key=>$tool) {
+        $name = explode(".", $key);
+        $name = array_first($name);
+        $plugin = $pluginManager->getPlugin($name);
+        if (!empty($plugin) && !empty($tool['status']) && !empty($tool['script'])) {
+
+            $fullPath = null;
+            if (str_contains($tool['script'], "[PLUGIN_PATH]")) {
+                $fullPath = str_replace("[PLUGIN_PATH]",DIRECTORY_SEPARATOR.trim($plugin['path'],DIRECTORY_SEPARATOR),$tool['script']);
+            }
+            else {
+                $fullPath = $_ENV['ROOT'].DIRECTORY_SEPARATOR .trim($tool['script'], DIRECTORY_SEPARATOR);
+            }
+           
             if (file_exists($fullPath)) {
                 $commands = require_once $fullPath;
                 if (is_array($commands)) {

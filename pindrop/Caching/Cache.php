@@ -56,7 +56,7 @@ class Cache
 
         $savable = [
             'tag_name' => $this->createCacheableTag($tag),
-            'max_age'  => $maxAge === -1 ? $maxAge : time() * $maxAge,
+            'max_age'  => $maxAge === -1 ? -1 : time() + ($maxAge * 86400),
             'data' => \base64_encode(\json_encode($processed)),
         ];
 

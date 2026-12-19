@@ -39,7 +39,7 @@ if (php_sapi_name() !== 'cli') {
 function param(string $name)
 {
     global $params;
-
+   
     if (isset($params[2])) {
         $array = array_slice($params, 2);
         $paramsAssoc = [];

@@ -38,7 +38,7 @@ class PluginTableRegistry
         'users', 'user_session', 'php_sessions', 'site_settings',
         'system_information', 'user_verification_tokens',
         'nodes', 'node_data', 'file_managed', 'logs',
-        'logs', 'general_permissions'
+        'logs', 'general_permissions','system_caching_contexts'
     ];
 
     public function __construct()
