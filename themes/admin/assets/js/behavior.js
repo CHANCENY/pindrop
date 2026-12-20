@@ -427,7 +427,6 @@ class Behaviour {
     <div class="dialog-content">Loading...</div>
   `;
 
-  console.log(options)
     const attributes = options?.options || [];
     attributes.forEach((value)=>{
        const name = Object.keys(value)[0];
@@ -466,7 +465,7 @@ class Behaviour {
       const title = doc.querySelector("title")?.innerText || "Dialog";
 
       // Extract main content (fallback to body)
-      const main = doc.querySelector("main") || doc.body;
+      const main = doc.querySelector("main") ?? doc.body;
 
       // Inject into modal
       modal.querySelector(".dialog-title").innerText = title;
