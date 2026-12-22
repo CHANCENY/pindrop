@@ -302,8 +302,6 @@ class QueryBuilder
     private function invokeSaveZeroKnowledgeEncryptionKeyEvent($data)
     {
         if (class_exists('\Simp\Pindrop\Modules\zero_knowledge_encryption\src\Plugin\Events\Events')) {
-            $eventName = \Simp\Pindrop\Modules\zero_knowledge_encryption\src\Plugin\Events\Events::DB_SAVE_DATA;
-
             if (class_exists('Simp\Pindrop\Modules\zero_knowledge_encryption\src\Services\ZeroKnowledgeEncryptionTableManager')) {
                 $ignoreTables = ZeroKnowledgeEncryptionTableManager::getIgnoredTables();
 
@@ -315,10 +313,7 @@ class QueryBuilder
 
 
                 if (!empty($data)) {
-
-                    $d = appEvents()->invokeEvents($eventName, ['table' => $tables, 'data' => $data]);
-
-                    return $d ?? $data;
+                    return $data;
                 }
 
             }

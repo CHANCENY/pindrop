@@ -60,7 +60,6 @@ class Cache
             'data' => \base64_encode(\json_encode($processed)),
         ];
 
-
         return $this->databaseService->table("system_caching_contexts")
         ->insert($savable);
     }

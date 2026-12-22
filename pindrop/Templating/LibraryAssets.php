@@ -346,8 +346,9 @@ class LibraryAssets
                 $index[$relativePath] = $relativePath;
             }
         }
-
-        $this->cache->set($cacheTag, -1, $index);
+      
+        $this->cache->set($cacheTag, -1, ...$index);
+       
         return $this->pluginAssetIndexes[$pluginName] = $index;
     }
 
