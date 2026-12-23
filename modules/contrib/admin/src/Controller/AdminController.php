@@ -16,6 +16,10 @@ use RuntimeException;
 use Shuchkin\SimpleCSV;
 use Shuchkin\SimpleXLS;
 use Shuchkin\SimpleXLSX;
+use Simp\Multiform\lib\form\Form;
+use Simp\Multiform\lib\form\FormState;
+use Simp\Multiform\lib\Helper;
+use Simp\Pindrop\Auth\AuthManager;
 use Simp\Pindrop\Controller\ControllerBase;
 use Simp\Pindrop\Database\DatabaseException;
 use Simp\Pindrop\Database\DatabaseService;
@@ -43,6 +47,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Twig\Markup;
 use ZipArchive;
 
 use function DI\string;
@@ -1102,13 +1107,13 @@ Generated: " . date('Y-m-d H:i:s') . "
 
         // Lets attempt to look for override in settings.
         $loginRoute = \getAppContainer()->get('site.settings')->getSetting('user.admin.settings')?->get('register_page') ?? "";
-        
+
         if ($loginRoute) {
 
-            $loginRoute = substr($loginRoute, strrpos($loginRoute, '(',)+1, strlen($loginRoute));
+            $loginRoute = substr($loginRoute, strrpos($loginRoute, '(', ) + 1, strlen($loginRoute));
             $loginRoute = trim($loginRoute, ")");
 
-            
+
             /**@var RouteManager $routeProvider**/
             $loginRouteArray = RouteManager::getRoute($loginRoute);
             if (!empty($loginRouteArray)) {
@@ -1234,7 +1239,7 @@ Generated: " . date('Y-m-d H:i:s') . "
         // Lets attempt to look for override in settings.
         $loginRoute = \getAppContainer()->get('site.settings')->getSetting('user.admin.settings')?->get('login_page') ?? "";
         if ($loginRoute) {
-            $loginRoute = substr($loginRoute, strrpos($loginRoute, '(',)+1, strlen($loginRoute));
+            $loginRoute = substr($loginRoute, strrpos($loginRoute, '(', ) + 1, strlen($loginRoute));
             $loginRoute = trim($loginRoute, ")");
             /**@var RouteManager $routeProvider**/
             $loginRouteArray = RouteManager::getRoute($loginRoute);
@@ -1248,133 +1253,48 @@ Generated: " . date('Y-m-d H:i:s') . "
             }
         }
 
-        if ($request->isMethod('POST')) {
-            $data = $request->request->all();
-            $sessionCreationAttempted = false;
-
-            try {
-                // Validate required fields
-                if (empty($data['email']) || empty($data['password'])) {
-                    throw new InvalidArgumentException("Email and password are required");
-                }
-
-                // Find user by email
-                $user = User::loadByEmail($data['email'], $this->database);
-                if (!$user) {
-                    throw new InvalidArgumentException("Invalid credentials");
-                }
-
-                // Verify password
-                if (!$user->verifyPassword($data['password'])) {
-                    throw new InvalidArgumentException("Invalid credentials");
-                }
-
-                // Check user status
-                if ($user->getStatus() === User::STATUS_BANNED) {
-                    throw new InvalidArgumentException("Account banned");
-                }
-
-                if ($user->getStatus() === User::STATUS_SUSPENDED) {
-                    throw new InvalidArgumentException("Account suspended");
-                }
-
-                $settings = new Settings($this->database);
-                $twoFactor = $settings->getSetting(new TwoFactorSettings()->settingKey());
-
-                if ($twoFactor && $twoFactor->get('is_enabled') == 1) {
-                    appEvents()->invokeEvents(Events::TWO_FACTOR_AUTHENTICATION_REQUIRED, [
-                        "user" => $user,
-                    ]);
-
-                    $provider = $twoFactor->get('two_factor_key');
-                    if ($provider) {
-                        $providerManager = new TwoFactorManager(getAppContainer()->get('plugin.manager'));
-                        $provider = $providerManager->getTwofactorAuthenticationProvider($provider);
-
-                        if (!empty($provider)) {
-                            SessionStorage::add('two_factor_session', [
-                                'provider' => $provider?->key(),
-                                'user' => $user->getId(),
-                            ]);
-
-                            return $this->redirect($provider?->redirectLink());
-                        }
-                    }
-                }
-
-                // Create session
-                $sessionId = session_id();
-                $session = new CurrentUser($this->database, getAppContainer()->get('logger'));
-                $session->setUserId($user->getId());
-                $session->setSessionId($sessionId);
-                $session->setIpAddress($request->getClientIp());
-                $session->setUserAgent($request->headers->get('User-Agent'));
-                $session->setExpiresAt(new DateTime()->add(new DateInterval('PT24H')));
-                $session->setUser($user);
-                $session->setUserData($user->toArray());
-
-                $sessionCreationAttempted = true;
-                if ($session->create()) {
-                    // Set session cookie
-                    $settings = new Settings($this->database);
-                    $settingsAdmin = $settings->getSetting(new AdminSettings()->settingKey());
-
-                    $url = Url::routeByName('users.view.user', ['user_id' => $user->getId()]);
-
-                    if ($settingsAdmin?->get('login_redirect')) {
-                        $url = $settingsAdmin->get('login_redirect');
-                        $url = substr($url, 0, strrpos($url, '('));
-                        $url = trim($url);
-                    }
-
-                    $response = new RedirectResponse(!empty($url) ? $url : '/');
-                    $response->headers->setCookie(
-                        new Cookie(
-                            'session_id',
-                            $sessionId,
-                            new DateTime('+24 hours'),
-                            '/',
-                            null,
-                            true,
-                            true,
-                        )
-                    );
-                    getAppContainer()->get('logger')->info('User logged in successfully', [
-                        'user_id' => $user->getId(),
-                        'email' => $user->getEmail(),
-                        'ip' => $request->getClientIp()
-                    ]);
-
-                    return $response;
-                } else {
-                    throw new RuntimeException("Failed to create session");
-                }
-
-            } catch (Exception $e) {
-                if (!$sessionCreationAttempted) {
-                    appEvents()->invokeEvents(Events::AUTH_LOGIN_FAILED, [
-                        'email' => $data['email'] ?? null
-                    ]);
-                }
-                getAppContainer()->get('logger')->error('Login failed', [
-                    'error' => $e->getMessage(),
-                    'email' => $data['email'] ?? 'unknown',
-                    'ip' => $request->getClientIp()
-                ]);
-
-                return $this->renderTwig('admin/auth/login.twig', [
-                    'page_title' => 'Login',
-                    'error' => $e->getMessage(),
-                    'old_input' => $data
-                ]);
-            }
+        $state = new FormState();
+        if ($request->isMethod(Request::METHOD_POST)) {
+            $state->setSubmittedValues($request->request->all());
         }
 
-        return $this->renderTwig('admin/auth/login.twig', [
+        /**
+         * @var AuthManager
+         */
+        $authManager = getAppContainer()->get(AuthManager::class);
+        $active_provider = $authManager->getActiveAuthProvider();
+        $customRenderer = $active_provider->customFormBuild($state);
+        $form = $active_provider->form($request, $state);
+        $array_form = [
             'page_title' => 'Login',
             'error' => null,
             'old_input' => [],
-            'message' => $request->query->get('message')
+            'message' => $request->query->get('message'),
+        ];
+
+        $form_markup = null;
+        if (is_array($form)) {
+           $array_form = array_merge($array_form, $form);
+           $form = $form['_form'];
+        }
+        
+        if ($form instanceof Form && is_callable($customRenderer)) {
+            $form_markup = $form->create($state->getValues(), $customRenderer);
+        } elseif ($form instanceof Form) {
+            $form_markup = $form->create($state->getValues(), static function ($field) use ($state): string {
+                return Helper::renderField($field, $state->getValues());
+            });
+        }
+
+        if ($form instanceof RedirectResponse || $form instanceof Response){
+            return $form;
+        }
+
+        $form_markup = new Markup($form_markup, 'utf-8');
+        $array_form['_form'] = $form_markup;
+
+        return $this->renderTwig('admin/auth/login.twig', [
+            ...$array_form,
         ]);
     }
 
@@ -1412,7 +1332,7 @@ Generated: " . date('Y-m-d H:i:s') . "
         // Lets attempt to look for override in settings.
         $loginRoute = \getAppContainer()->get('site.settings')->getSetting('user.admin.settings')?->get('forgot_password') ?? "";
         if ($loginRoute) {
-            $loginRoute = substr($loginRoute, strrpos($loginRoute, '(',)+1, strlen($loginRoute));
+            $loginRoute = substr($loginRoute, strrpos($loginRoute, '(', ) + 1, strlen($loginRoute));
             $loginRoute = trim($loginRoute, ")");
             /**@var RouteManager $routeProvider**/
             $loginRouteArray = RouteManager::getRoute($loginRoute);

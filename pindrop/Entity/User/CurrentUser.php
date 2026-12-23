@@ -19,6 +19,7 @@ use Simp\Pindrop\Settings\Settings;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Throwable;
 
 class CurrentUser
 {
@@ -487,121 +488,174 @@ class CurrentUser
      */
     public static function normalLoginUser(Request $request, string $name_or_email, string $password)
     {
-         $sessionCreationAttempted = false;
-         try {
-                // Validate required fields
-                if (empty($name_or_email) || empty($password)) {
-                    throw new InvalidArgumentException("Email and password are required");
+        $sessionCreationAttempted = false;
+        try {
+            // Validate required fields
+            if (empty($name_or_email) || empty($password)) {
+                throw new InvalidArgumentException("Email and password are required");
+            }
+
+            $database = getAppContainer()->get('database');
+
+            // Find user by email
+            $user = User::loadByEmail($name_or_email, $database);
+            if (!$user) {
+                throw new InvalidArgumentException("Invalid credentials");
+            }
+
+            // Verify password
+            if (!$user->verifyPassword($password)) {
+                throw new InvalidArgumentException("Invalid credentials");
+            }
+
+            // Check user status
+            if ($user->getStatus() === User::STATUS_BANNED) {
+                throw new InvalidArgumentException("Account banned");
+            }
+
+            if ($user->getStatus() === User::STATUS_SUSPENDED) {
+                throw new InvalidArgumentException("Account suspended");
+            }
+
+            $settings = new Settings($database);
+            $twoFactor = $settings->getSetting(new TwoFactorSettings()->settingKey());
+
+            if ($twoFactor && $twoFactor->get('is_enabled') == 1) {
+                appEvents()->invokeEvents(Events::TWO_FACTOR_AUTHENTICATION_REQUIRED, [
+                    "user" => $user,
+                ]);
+
+                $provider = $twoFactor->get('two_factor_key');
+                if ($provider) {
+                    $providerManager = new TwoFactorManager(getAppContainer()->get('plugin.manager'));
+                    $provider = $providerManager->getTwofactorAuthenticationProvider($provider);
+
+                    if (!empty($provider)) {
+                        SessionStorage::add('two_factor_session', [
+                            'provider' => $provider?->key(),
+                            'user' => $user->getId(),
+                        ]);
+
+                        return $provider?->redirectLink();
+                    }
                 }
+            }
 
-                $database = getAppContainer()->get('database');
+            // Create session
+            $sessionId = session_id();
+            $session = new self($database, getAppContainer()->get('logger'));
+            $session->setUserId($user->getId());
+            $session->setSessionId($sessionId);
+            $session->setIpAddress($request->getClientIp());
+            $session->setUserAgent($request->headers->get('User-Agent'));
+            $session->setExpiresAt(new DateTime()->add(new DateInterval('PT24H')));
+            $session->setUser($user);
+            $session->setUserData($user->toArray());
 
-                // Find user by email
-                $user = User::loadByEmail($name_or_email, $database);
-                if (!$user) {
-                    throw new InvalidArgumentException("Invalid credentials");
-                }
-
-                // Verify password
-                if (!$user->verifyPassword($password)) {
-                    throw new InvalidArgumentException("Invalid credentials");
-                }
-
-                // Check user status
-                if ($user->getStatus() === User::STATUS_BANNED) {
-                    throw new InvalidArgumentException("Account banned");
-                }
-
-                if ($user->getStatus() === User::STATUS_SUSPENDED) {
-                    throw new InvalidArgumentException("Account suspended");
-                }
-
+            $sessionCreationAttempted = true;
+            if ($session->create()) {
+                // Set session cookie
                 $settings = new Settings($database);
-                $twoFactor = $settings->getSetting(new TwoFactorSettings()->settingKey());
+                $settingsAdmin = $settings->getSetting(new AdminSettings()->settingKey());
 
-                if ($twoFactor && $twoFactor->get('is_enabled') == 1) {
-                    appEvents()->invokeEvents(Events::TWO_FACTOR_AUTHENTICATION_REQUIRED, [
-                        "user" => $user,
-                    ]);
+                $url = Url::routeByName('users.view.user', ['user_id' => $user->getId()]);
 
-                    $provider = $twoFactor->get('two_factor_key');
-                    if ($provider) {
-                        $providerManager = new TwoFactorManager(getAppContainer()->get('plugin.manager'));
-                        $provider = $providerManager->getTwofactorAuthenticationProvider($provider);
-
-                        if (!empty($provider)) {
-                            SessionStorage::add('two_factor_session', [
-                                'provider' => $provider?->key(),
-                                'user' => $user->getId(),
-                            ]);
-
-                            return $provider?->redirectLink();
-                        }
-                    }
+                if ($settingsAdmin?->get('login_redirect')) {
+                    $url = $settingsAdmin->get('login_redirect');
+                    $url = substr($url, 0, strrpos($url, '('));
+                    $url = trim($url);
                 }
 
-                // Create session
-                $sessionId = session_id();
-                $session = new self($database, getAppContainer()->get('logger'));
-                $session->setUserId($user->getId());
-                $session->setSessionId($sessionId);
-                $session->setIpAddress($request->getClientIp());
-                $session->setUserAgent($request->headers->get('User-Agent'));
-                $session->setExpiresAt(new DateTime()->add(new DateInterval('PT24H')));
-                $session->setUser($user);
-                $session->setUserData($user->toArray());
-
-                $sessionCreationAttempted = true;
-                if ($session->create()) {
-                    // Set session cookie
-                    $settings = new Settings($database);
-                    $settingsAdmin = $settings->getSetting(new AdminSettings()->settingKey());
-
-                    $url = Url::routeByName('users.view.user', ['user_id' => $user->getId()]);
-
-                    if ($settingsAdmin?->get('login_redirect')) {
-                        $url = $settingsAdmin->get('login_redirect');
-                        $url = substr($url, 0,strrpos($url, '('));
-                        $url = trim($url);
-                    }
-                   
-                    $response = new RedirectResponse(!empty($url)? $url : '/');
-                    $response->headers->setCookie(
-                        new Cookie(
-                            'session_id',
-                            $sessionId,
-                            new DateTime('+24 hours'),
-                            '/',
-                            null,
-                            true,
-                            true,
-                        )
-                    );
-                    getAppContainer()->get('logger')->info('User logged in successfully', [
-                        'user_id' => $user->getId(),
-                        'email' => $user->getEmail(),
-                        'ip' => $request->getClientIp()
-                    ]);
-
-                    return $response;
-                } else {
-                    throw new RuntimeException("Failed to create session");
-                }
-
-            } catch (Exception $e) {
-
-                if (!$sessionCreationAttempted) {
-                    appEvents()->invokeEvents(Events::AUTH_LOGIN_FAILED, [
-                        'email' => $name_or_email
-                    ]);
-                }
-                getAppContainer()->get('logger')->error('Login failed', [
-                    'error' => $e->getMessage(),
-                    'email' => $name_or_email ?? 'unknown',
+                $response = new RedirectResponse(!empty($url) ? $url : '/');
+                $response->headers->setCookie(
+                    new Cookie(
+                        'session_id',
+                        $sessionId,
+                        new DateTime('+24 hours'),
+                        '/',
+                        null,
+                        true,
+                        true,
+                    )
+                );
+                getAppContainer()->get('logger')->info('User logged in successfully', [
+                    'user_id' => $user->getId(),
+                    'email' => $user->getEmail(),
                     'ip' => $request->getClientIp()
                 ]);
 
-                return $e->getMessage();
+                return $response;
+            } else {
+                throw new RuntimeException("Failed to create session");
             }
+
+        } catch (Exception $e) {
+
+            if (!$sessionCreationAttempted) {
+                appEvents()->invokeEvents(Events::AUTH_LOGIN_FAILED, [
+                    'email' => $name_or_email
+                ]);
+            }
+            getAppContainer()->get('logger')->error('Login failed', [
+                'error' => $e->getMessage(),
+                'email' => $name_or_email ?? 'unknown',
+                'ip' => $request->getClientIp()
+            ]);
+
+            return $e->getMessage();
+        }
+    }
+
+    public static function setCurrentUserByUser(User $user, Request $request)
+    {
+        // Create session
+        $database = getAppContainer()->get('database');
+        $sessionId = session_id();
+        $session = new self($database, getAppContainer()->get('logger'));
+        $session->setUserId($user->getId());
+        $session->setSessionId($sessionId);
+        $session->setIpAddress($request->getClientIp());
+        $session->setUserAgent($request->headers->get('User-Agent'));
+        $session->setExpiresAt(new DateTime()->add(new DateInterval('PT24H')));
+        $session->setUser($user);
+        $session->setUserData($user->toArray());
+
+        $sessionCreationAttempted = true;
+        if ($session->create()) {
+            // Set session cookie
+            $settings = new Settings($database);
+            $settingsAdmin = $settings->getSetting(new AdminSettings()->settingKey());
+
+            $url = Url::routeByName('users.view.user', ['user_id' => $user->getId()]);
+
+            if ($settingsAdmin?->get('login_redirect')) {
+                $url = $settingsAdmin->get('login_redirect');
+                $url = substr($url, 0, strrpos($url, '('));
+                $url = trim($url);
+            }
+
+            $response = new RedirectResponse(!empty($url) ? $url : '/');
+            $response->headers->setCookie(
+                new Cookie(
+                    'session_id',
+                    $sessionId,
+                    new DateTime('+24 hours'),
+                    '/',
+                    null,
+                    true,
+                    true,
+                )
+            );
+            getAppContainer()->get('logger')->info('User logged in successfully', [
+                'user_id' => $user->getId(),
+                'email' => $user->getEmail(),
+                'ip' => $request->getClientIp()
+            ]);
+
+            return $response;
+        } else {
+            throw new RuntimeException("Failed to create session");
+        }
+        return null;
     }
 }
