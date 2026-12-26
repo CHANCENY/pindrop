@@ -1597,3 +1597,105 @@
         justify-content: center;
     }
 }
+
+.admin-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+}
+
+.admin-modal-backdrop.admin-modal-hiding {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.admin-modal {
+    background: #ffffff;
+    border-radius: 6px;
+    width: 90%;
+    max-width: 440px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    border-top: 4px solid #3b82f6;
+    overflow: hidden;
+    transform: translateY(0);
+    transition: transform 0.3s ease, border-color 0.2s ease;
+}
+
+.admin-modal-backdrop.admin-modal-hiding .admin-modal {
+    transform: translateY(-10px);
+}
+
+/* Modal top border & progress bar colors */
+.admin-modal-info    { border-top-color: #3b82f6; --progress-color: #3b82f6; }
+.admin-modal-success { border-top-color: #10b981; --progress-color: #10b981; }
+.admin-modal-warning { border-top-color: #f59e0b; --progress-color: #f59e0b; }
+.admin-modal-error   { border-top-color: #ef4444; --progress-color: #ef4444; }
+
+.admin-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid #e5e7eb;
+    font-weight: 600;
+    font-size: 16px;
+    color: #111827;
+}
+
+.admin-modal-close {
+    background: none;
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 0 4px;
+}
+
+.admin-modal-close:hover {
+    color: #111827;
+}
+
+/* Scrollable body for appended messages */
+.admin-modal-body {
+    padding: 16px 18px;
+    max-height: 260px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Individual message rows */
+.admin-modal-item {
+    padding: 8px 12px;
+    background: #f9fafb;
+    border-left: 3px solid #3b82f6;
+    border-radius: 0 4px 4px 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #374151;
+}
+
+.admin-modal-item-success { border-left-color: #10b981; }
+.admin-modal-item-warning { border-left-color: #f59e0b; }
+.admin-modal-item-error   { border-left-color: #ef4444; }
+
+/* 5-second countdown bar */
+.admin-modal-progress {
+    height: 3px;
+    width: 100%;
+    background-color: var(--progress-color, #3b82f6);
+    transform-origin: left;
+}
+
+@keyframes adminModalCountdown {
+    from { transform: scaleX(1); }
+    to   { transform: scaleX(0); }
+}

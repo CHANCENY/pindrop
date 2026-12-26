@@ -7,76 +7,130 @@ namespace Simp\Pindrop\FileSystem;
 use InvalidArgumentException;
 use RuntimeException;
 use Simp\Pindrop\Entity\File\File;
+use Simp\Pindrop\Events\SystemEvents\Events;
 use Simp\Pindrop\Logger\LoggerInterface;
 use Simp\StreamWrapper\WrapperRegister\WrapperRegister;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
  * FileSystem Service
- * 
+ *
  * Provides unified file operations using stream wrappers.
  * Integrates with simp/streamwrapper for protocol support.
+ *
+ * Expected config (one entry per wrapper):
+ * [
+ *     [
+ *         'protocol'  => 'public://',                      // required
+ *         'class'     => CustomWrapper::class,             // optional
+ *         'base_path' => '/var/www/web/files',             // required unless public
+ *         'base_url'  => '/files',                         // optional, for web URLs
+ *     ],
+ *     [
+ *         'protocol'  => 'private://',
+ *         'base_path' => '/var/www/private',
+ *     ],
+ * ]
  */
 class FileSystem implements FileSystemInterface
 {
-    private array $registeredWrappers;
+    /** @var array<string, string> protocol => wrapper class registered by this instance */
+    private array $registeredWrappers = [];
+
+    /** @var array<string, array> protocol => config entry */
+    private array $wrappers = [];
+
     public array $extensions;
 
     public function __construct(private array $config = [], private readonly ?LoggerInterface $logger = null)
     {
-        $this->registeredWrappers = [];
         $this->extensions = $this->loadExtensions();
 
         $this->initializeStreamWrappers();
     }
 
     /**
-     * Initialize stream wrappers based on configuration
+     * Register every stream wrapper listed in the configuration
      */
     private function initializeStreamWrappers(): void
     {
-        // Register pindrop public stream wrapper
-        $this->registerPindropPublicWrapper();
+        $definitions = $this->config ?: [['protocol' => 'public://']];
+
+        foreach ($definitions as $index => $definition) {
+            if (!is_array($definition)) {
+                throw new InvalidArgumentException("Stream wrapper config at [{$index}] must be an array");
+            }
+
+            $this->registerStreamWrapper($definition);
+        }
     }
 
     /**
-     * Register pindrop public stream wrapper
+     * Register a single stream wrapper
      */
-    private function registerPindropPublicWrapper(): void
+    private function registerStreamWrapper(array $definition): void
     {
-        $protocol = str_replace('://', '', $this->config['public_stream'] ?? 'public://');
-        $wrapperClass = ConfigurableStreamWrapper::class;
+        $protocol = str_replace('://', '', (string) ($definition['protocol'] ?? ''));
+        // PHP only allows letters, digits, "+", "-" and "." (no underscores)
+        if (!preg_match('/^[a-z0-9+.\-]+$/i', $protocol)) {
+            throw new InvalidArgumentException("Invalid or missing stream protocol: '{$protocol}'");
+        }
 
-        // Create wrapper register instance to avoid the static method bug
-        $wrapperRegister = new \Simp\StreamWrapper\WrapperRegister\WrapperRegister();
+        if (isset($this->wrappers[$protocol])) {
+            throw new InvalidArgumentException("Stream protocol configured twice: {$protocol}");
+        }
 
-        // Register the wrapper
-        if (!$wrapperRegister->isWrapperRegistered($protocol)) {
-            $wrapperRegister->addWrapper($protocol, $wrapperClass);
+        $wrapperClass = $definition['class'] ?? ConfigurableStreamWrapper::class;
+
+        if (!class_exists($wrapperClass)) {
+            throw new InvalidArgumentException("Stream wrapper class not found: {$wrapperClass}");
+        }
+
+        if (is_a($wrapperClass, ConfigurableStreamWrapper::class, true)) {
+            if (isset($definition['base_path'])) {
+                $wrapperClass::configure($protocol, $definition['base_path']);
+            } elseif ($protocol !== 'public') {
+                throw new InvalidArgumentException("base_path is required for {$protocol}://");
+            }
+        } else {
+            // A custom class decides which protocol it serves, so the config must agree
+            $served = (new $wrapperClass())->getStreamName();
+
+            if ($served !== $protocol) {
+                throw new InvalidArgumentException("{$wrapperClass} serves '{$served}', not '{$protocol}'");
+            }
+        }
+
+        $this->wrappers[$protocol] = $definition;
+
+        // The library's isWrapperRegistered() misses already registered names
+        if (!in_array($protocol, stream_get_wrappers(), true)) {
+            (new WrapperRegister())->addWrapper($protocol, $wrapperClass);
             $this->registeredWrappers[$protocol] = $wrapperClass;
 
-            if ($this->logger) {
-                $this->logger->info("Registered pindrop stream wrapper: {$protocol}");
-            }
+            $this->logger?->info("Registered stream wrapper: {$protocol}");
         }
     }
 
     public function write(string $uri, string $content, int $flags = 0): bool|int
     {
         try {
-            $this->ensureDirectoryExists(dirname($uri));
+            $this->ensureDirectoryExists($this->parentDirectory($uri));
 
             $result = file_put_contents($uri, $content, $flags);
 
-            if ($this->logger) {
-                $this->logger->debug("File written: {$uri}", ['bytes' => strlen($content)]);
+            if ($result === false) {
+                $this->logger?->error("Failed to write file: {$uri}");
+                return false;
             }
+
+            \appEvents()->invokeEvents(Events::FILE_CREATED, ['uri' => $uri]);
+
+            $this->logger?->debug("File written: {$uri}", ['bytes' => $result]);
 
             return $result;
         } catch (\Exception $e) {
-            if ($this->logger) {
-                $this->logger->error("Failed to write file: {$uri}", ['error' => $e->getMessage()]);
-            }
+            $this->logger?->error("Failed to write file: {$uri}", ['error' => $e->getMessage()]);
             return false;
         }
     }
@@ -85,23 +139,19 @@ class FileSystem implements FileSystemInterface
     {
         try {
             if (!$this->exists($uri)) {
-                if ($this->logger) {
-                    $this->logger->warning("File not found: {$uri}");
-                }
+                $this->logger?->warning("File not found: {$uri}");
                 return false;
             }
 
             $content = file_get_contents($uri);
 
-            if ($this->logger) {
-                $this->logger->debug("File read: {$uri}", ['bytes' => strlen($content)]);
+            if ($content !== false) {
+                $this->logger?->debug("File read: {$uri}", ['bytes' => strlen($content)]);
             }
 
             return $content;
         } catch (\Exception $e) {
-            if ($this->logger) {
-                $this->logger->error("Failed to read file: {$uri}", ['error' => $e->getMessage()]);
-            }
+            $this->logger?->error("Failed to read file: {$uri}", ['error' => $e->getMessage()]);
             return false;
         }
     }
@@ -120,15 +170,15 @@ class FileSystem implements FileSystemInterface
 
             $result = unlink($uri);
 
-            if ($this->logger) {
-                $this->logger->debug("File deleted: {$uri}", ['success' => $result]);
+            if ($result) {
+                \appEvents()->invokeEvents(Events::FILE_DELETED, ['uri' => $uri]);
             }
+
+            $this->logger?->debug("File deleted: {$uri}", ['success' => $result]);
 
             return $result;
         } catch (\Exception $e) {
-            if ($this->logger) {
-                $this->logger->error("Failed to delete file: {$uri}", ['error' => $e->getMessage()]);
-            }
+            $this->logger?->error("Failed to delete file: {$uri}", ['error' => $e->getMessage()]);
             return false;
         }
     }
@@ -136,19 +186,19 @@ class FileSystem implements FileSystemInterface
     public function copy(string $sourceUri, string $destinationUri): bool
     {
         try {
-            $this->ensureDirectoryExists(dirname($destinationUri));
+            $this->ensureDirectoryExists($this->parentDirectory($destinationUri));
 
             $result = copy($sourceUri, $destinationUri);
 
-            if ($this->logger) {
-                $this->logger->debug("File copied: {$sourceUri} -> {$destinationUri}", ['success' => $result]);
+            if ($result) {
+                \appEvents()->invokeEvents(Events::FILE_COPY, ['source' => $sourceUri, 'dest' => $destinationUri]);
             }
+
+            $this->logger?->debug("File copied: {$sourceUri} -> {$destinationUri}", ['success' => $result]);
 
             return $result;
         } catch (\Exception $e) {
-            if ($this->logger) {
-                $this->logger->error("Failed to copy file: {$sourceUri} -> {$destinationUri}", ['error' => $e->getMessage()]);
-            }
+            $this->logger?->error("Failed to copy file: {$sourceUri} -> {$destinationUri}", ['error' => $e->getMessage()]);
             return false;
         }
     }
@@ -156,19 +206,24 @@ class FileSystem implements FileSystemInterface
     public function move(string $sourceUri, string $destinationUri): bool
     {
         try {
-            $this->ensureDirectoryExists(dirname($destinationUri));
+            $this->ensureDirectoryExists($this->parentDirectory($destinationUri));
 
-            $result = rename($sourceUri, $destinationUri);
-
-            if ($this->logger) {
-                $this->logger->debug("File moved: {$sourceUri} -> {$destinationUri}", ['success' => $result]);
+            // PHP cannot rename() across different wrappers, so copy then delete
+            if ($this->scheme($sourceUri) === $this->scheme($destinationUri)) {
+                $result = rename($sourceUri, $destinationUri);
+            } else {
+                $result = copy($sourceUri, $destinationUri) && unlink($sourceUri);
             }
+
+            if ($result) {
+                \appEvents()->invokeEvents(Events::FILE_MOVED, ['old_uri' => $sourceUri, 'new_uri' => $destinationUri]);
+            }
+
+            $this->logger?->debug("File moved: {$sourceUri} -> {$destinationUri}", ['success' => $result]);
 
             return $result;
         } catch (\Exception $e) {
-            if ($this->logger) {
-                $this->logger->error("Failed to move file: {$sourceUri} -> {$destinationUri}", ['error' => $e->getMessage()]);
-            }
+            $this->logger?->error("Failed to move file: {$sourceUri} -> {$destinationUri}", ['error' => $e->getMessage()]);
             return false;
         }
     }
@@ -188,15 +243,11 @@ class FileSystem implements FileSystemInterface
         try {
             $result = mkdir($uri, $mode, $recursive);
 
-            if ($this->logger) {
-                $this->logger->debug("Directory created: {$uri}", ['success' => $result]);
-            }
+            $this->logger?->debug("Directory created: {$uri}", ['success' => $result]);
 
             return $result;
         } catch (\Exception $e) {
-            if ($this->logger) {
-                $this->logger->error("Failed to create directory: {$uri}", ['error' => $e->getMessage()]);
-            }
+            $this->logger?->error("Failed to create directory: {$uri}", ['error' => $e->getMessage()]);
             return false;
         }
     }
@@ -204,21 +255,13 @@ class FileSystem implements FileSystemInterface
     public function rmdir(string $uri, bool $recursive = false): bool
     {
         try {
-            if (!$recursive) {
-                $result = rmdir($uri);
-            } else {
-                $result = $this->removeDirectoryRecursive($uri);
-            }
+            $result = $recursive ? $this->removeDirectoryRecursive($uri) : rmdir($uri);
 
-            if ($this->logger) {
-                $this->logger->debug("Directory removed: {$uri}", ['recursive' => $recursive, 'success' => $result]);
-            }
+            $this->logger?->debug("Directory removed: {$uri}", ['recursive' => $recursive, 'success' => $result]);
 
             return $result;
         } catch (\Exception $e) {
-            if ($this->logger) {
-                $this->logger->error("Failed to remove directory: {$uri}", ['error' => $e->getMessage()]);
-            }
+            $this->logger?->error("Failed to remove directory: {$uri}", ['error' => $e->getMessage()]);
             return false;
         }
     }
@@ -230,13 +273,18 @@ class FileSystem implements FileSystemInterface
                 return [];
             }
 
+            $iterator = $recursive
+                ? new \RecursiveIteratorIterator(
+                    new \RecursiveDirectoryIterator($uri, \FilesystemIterator::SKIP_DOTS),
+                    \RecursiveIteratorIterator::SELF_FIRST
+                )
+                : new \FilesystemIterator($uri, \FilesystemIterator::SKIP_DOTS);
+
             $files = [];
-            $iterator = $recursive ?
-                new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($uri)) :
-                new \DirectoryIterator($uri);
 
             foreach ($iterator as $file) {
-                if ($file->isDot()) {
+                // Some wrappers return "." and ".." even with SKIP_DOTS
+                if (in_array($file->getFilename(), ['.', '..'], true)) {
                     continue;
                 }
 
@@ -252,9 +300,7 @@ class FileSystem implements FileSystemInterface
 
             return $files;
         } catch (\Exception $e) {
-            if ($this->logger) {
-                $this->logger->error("Failed to list files: {$uri}", ['error' => $e->getMessage()]);
-            }
+            $this->logger?->error("Failed to list files: {$uri}", ['error' => $e->getMessage()]);
             return [];
         }
     }
@@ -276,9 +322,8 @@ class FileSystem implements FileSystemInterface
         }
 
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mimeType = finfo_file($finfo, $uri);
 
-        return $mimeType;
+        return finfo_file($finfo, $uri);
     }
 
     public function extension(string $uri): string
@@ -288,15 +333,15 @@ class FileSystem implements FileSystemInterface
 
     public function realPath(string $uri): string|false
     {
-        return realpath($uri);
+        // realpath() does not understand stream wrappers
+        return realpath($this->resolvedRealPath($uri));
     }
 
     public function uploadFile(array $file, string $destinationUri, array $options = []): array
     {
         try {
-            // Validate upload
             $validation = $this->validateUpload($file, $options['allowed_types'] ?? [], $options['max_size'] ?? null);
-           
+
             if (!$validation['valid']) {
                 return [
                     'success' => false,
@@ -305,52 +350,46 @@ class FileSystem implements FileSystemInterface
                 ];
             }
 
-            // Ensure directory exists
-            $this->ensureDirectoryExists(dirname($destinationUri));
+            $directory = $this->parentDirectory($destinationUri);
+            $this->ensureDirectoryExists($directory);
 
             // Generate unique filename if needed
             if ($options['unique'] ?? false) {
                 $extension = $this->extension($file['name']);
+                $suffix = $extension !== '' ? '.' . $extension : '';
                 $basename = pathinfo($file['name'], PATHINFO_FILENAME);
                 $counter = 1;
-                $originalUri = $destinationUri;
 
                 while ($this->exists($destinationUri)) {
-                    $destinationUri = dirname($originalUri) . '/' . $basename . '_' . $counter . '.' . $extension;
+                    $destinationUri = $this->joinPath($directory, $basename . '_' . $counter . $suffix);
                     $counter++;
                 }
             }
 
-            // Move uploaded file
-            $result = move_uploaded_file($file['tmp_name'], $destinationUri);
-
-            if ($result) {
-                $fileInfo = [
-                    'name' => basename($destinationUri),
-                    'original_name' => $file['name'],
-                    'uri' => $destinationUri,
-                    'size' => $file['size'],
-                    'mime_type' => $this->mimeType($destinationUri),
-                    'extension' => $this->extension($destinationUri)
-                ];
-
-                if ($this->logger) {
-                    $this->logger->info("File uploaded successfully: {$destinationUri}", $fileInfo);
-                }
-
-                return [
-                    'success' => true,
-                    'data' => [$fileInfo],
-                    'message' => 'File uploaded successfully'
-                ];
-            } else {
+            if (!move_uploaded_file($file['tmp_name'], $destinationUri)) {
                 throw new \Exception('Failed to move uploaded file');
             }
 
+            $fileInfo = [
+                'name' => basename($destinationUri),
+                'original_name' => $file['name'],
+                'uri' => $destinationUri,
+                'size' => $file['size'],
+                'mime_type' => $this->mimeType($destinationUri),
+                'extension' => $this->extension($destinationUri)
+            ];
+
+            \appEvents()->invokeEvents(Events::FILE_CREATED, ['uri' => $destinationUri, 'file' => $fileInfo]);
+
+            $this->logger?->info("File uploaded successfully: {$destinationUri}", $fileInfo);
+
+            return [
+                'success' => true,
+                'data' => [$fileInfo],
+                'message' => 'File uploaded successfully'
+            ];
         } catch (\Exception $e) {
-            if ($this->logger) {
-                $this->logger->error("File upload failed: {$destinationUri}", ['error' => $e->getMessage()]);
-            }
+            $this->logger?->error("File upload failed: {$destinationUri}", ['error' => $e->getMessage()]);
 
             return [
                 'success' => false,
@@ -378,16 +417,10 @@ class FileSystem implements FileSystemInterface
             $errors[] = "File size exceeds maximum allowed size of " . $this->formatBytes($maxSize);
         }
 
-        // Check file type
-        if (!empty($allowedTypes)) {
+        // Check file type ("*" allows any type, but the size limit still applies)
+        if (!empty($allowedTypes) && !in_array('*', $allowedTypes, true)) {
             $extension = strtolower($this->extension($file['name']));
-            if (in_array("*", $allowedTypes)) {
-                return [
-                    'valid' => true,
-                    'message' => "done"
-                ];
-            }
-            elseif (!in_array($extension, $allowedTypes) && !in_array('.' . $extension, $allowedTypes)) {
+            if (!in_array($extension, $allowedTypes) && !in_array('.' . $extension, $allowedTypes)) {
                 $errors[] = "File type '{$extension}' is not allowed. Allowed types: " . implode(', ', $allowedTypes);
             }
         }
@@ -401,16 +434,21 @@ class FileSystem implements FileSystemInterface
 
     public function getPublicUrl(string $uri): string
     {
-        /**@var ConfigurableStreamWrapper $publicWrapper **/
-        $publicWrapper = getAppContainer()->get('filesystem.public_stream');
+        $scheme = $this->scheme($uri);
 
-        // Convert public:// URI to web-accessible URL
-        if (str_starts_with($uri, "public://")) {
-            return str_replace("public://", $_ENV['PUBLIC_WEB_FILE_ROOT'], $uri);
+        if ($scheme === null) {
+            return $uri;
         }
 
-        // For other protocols, return as-is or handle accordingly
-        return $uri;
+        $baseUrl = $this->wrappers[$scheme]['base_url']
+            ?? ($scheme === 'public' ? ($_ENV['PUBLIC_WEB_FILE_ROOT'] ?? null) : null);
+
+        // Wrappers without a base_url (e.g. private) are not web accessible
+        if ($baseUrl === null) {
+            return $uri;
+        }
+
+        return rtrim($baseUrl, '/') . '/' . ltrim(substr($uri, strlen($scheme) + 3), '/');
     }
 
     /**
@@ -424,6 +462,37 @@ class FileSystem implements FileSystemInterface
     }
 
     /**
+     * Get the protocol of a URI, or null for a plain path
+     */
+    private function scheme(string $uri): ?string
+    {
+        return preg_match('#^([a-z0-9+.\-]+)://#i', $uri, $matches) ? $matches[1] : null;
+    }
+
+    /**
+     * Stream-safe dirname(): plain dirname('public://a.txt') returns "public:"
+     */
+    private function parentDirectory(string $uri): string
+    {
+        $scheme = $this->scheme($uri);
+
+        if ($scheme === null) {
+            return dirname($uri);
+        }
+
+        $parent = dirname(trim(substr($uri, strlen($scheme) + 3), '/'));
+
+        return $scheme . '://' . ($parent === '.' ? '' : $parent);
+    }
+
+    private function joinPath(string $directory, string $name): string
+    {
+        return str_ends_with($directory, '://')
+            ? $directory . $name
+            : rtrim($directory, '/') . '/' . $name;
+    }
+
+    /**
      * Remove directory recursively
      */
     private function removeDirectoryRecursive(string $uri): bool
@@ -434,7 +503,7 @@ class FileSystem implements FileSystemInterface
 
         $files = array_diff(scandir($uri), ['.', '..']);
         foreach ($files as $file) {
-            $path = $uri . '/' . $file;
+            $path = $this->joinPath($uri, $file);
             is_dir($path) ? $this->removeDirectoryRecursive($path) : unlink($path);
         }
 
@@ -465,7 +534,7 @@ class FileSystem implements FileSystemInterface
     {
         $units = ['B', 'KB', 'MB', 'GB', 'TB'];
         $bytes = max($bytes, 0);
-        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
+        $pow = (int) floor(($bytes ? log($bytes) : 0) / log(1024));
         $pow = min($pow, count($units) - 1);
 
         $bytes /= 1024 ** $pow;
@@ -475,13 +544,25 @@ class FileSystem implements FileSystemInterface
 
     public function resolvedRealPath(string $uri)
     {
-        /**@var ConfigurableStreamWrapper $publicWrapper **/
-        $publicWrapper = getAppContainer()->get('filesystem.public_stream');
+        $scheme = $this->scheme($uri);
 
-        if (str_starts_with($uri, 'public://')) {
-            return str_replace('public://', $publicWrapper->getbase_path() . DIRECTORY_SEPARATOR, $uri);
+        if ($scheme === null) {
+            return $uri;
         }
-        return $uri;
+
+        $basePath = $this->wrappers[$scheme]['base_path'] ?? null;
+
+        if ($basePath === null && $scheme === 'public') {
+            /** @var ConfigurableStreamWrapper $publicWrapper */
+            $publicWrapper = getAppContainer()->get('filesystem.public_stream');
+            $basePath = $publicWrapper->getbase_path();
+        }
+
+        if ($basePath === null) {
+            return $uri;
+        }
+
+        return rtrim($basePath, '/\\') . DIRECTORY_SEPARATOR . ltrim(substr($uri, strlen($scheme) + 3), '/');
     }
 
     public function getExtension(string $uri): ?string
@@ -494,9 +575,8 @@ class FileSystem implements FileSystemInterface
         return null;
     }
 
-    private function loadExtensions()
+    private function loadExtensions(): array
     {
-
         $filePath = __DIR__ . DIRECTORY_SEPARATOR . "application.csv";
         if (!file_exists($filePath)) {
             throw new InvalidArgumentException("File not found: {$filePath}");
@@ -513,7 +593,7 @@ class FileSystem implements FileSystemInterface
         fgetcsv($handle, 0, ',', '"', '\\');
 
         while (($row = fgetcsv($handle, 0, ',', '"', '\\')) !== false) {
-            if (empty($row[0])) {
+            if (empty($row[0]) || !isset($row[1])) {
                 continue;
             }
 
@@ -531,65 +611,62 @@ class FileSystem implements FileSystemInterface
     {
         $mime_type = mime_content_type($uri);
 
-        if (str_starts_with($mime_type, 'image')) {
-            [$width, $height] = getimagesize($uri);
-            return [
-                'width' => $width,
-                'height' => $height
-            ];
+        if ($mime_type && str_starts_with($mime_type, 'image')) {
+            $size = getimagesize($uri); // false for e.g. SVG
+
+            if ($size !== false) {
+                return ['width' => $size[0], 'height' => $size[1]];
+            }
         }
-        return [
-            'width' => 0,
-            'height' => 0,
-        ];
+
+        return ['width' => 0, 'height' => 0];
     }
 
     public function uploadFromSymfonyObject(UploadedFile $uploadedFile, string $dest, array $options): array
     {
+        $isValid = $uploadedFile->getError() === UPLOAD_ERR_OK;
+
         return $this->uploadFile([
             'name' => $uploadedFile->getClientOriginalName(),
             'error' => $uploadedFile->getError(),
-            'tmp_name' => $uploadedFile->getRealPath(),
-            'size' => $uploadedFile->getSize(),
-            'type' => $uploadedFile->getType()
+            'tmp_name' => $uploadedFile->getPathname(),
+            // getSize() throws when the upload failed and there is no temp file
+            'size' => $isValid ? $uploadedFile->getSize() : 0,
+            'type' => $uploadedFile->getClientMimeType()
         ], $dest, $options);
     }
 
     public function uploadAndSaveFileEntity(array|UploadedFile $uploadedFile, string $dest, array $options): ?File
     {
-        $result = [];
-        if (is_array($uploadedFile)) {
-            $result = $this->uploadFile($uploadedFile, $dest, $options);
-        }
-        elseif ($uploadedFile instanceof UploadedFile) {
-            $result = $this->uploadFromSymfonyObject($uploadedFile, $dest, $options);
-        }
+        $result = is_array($uploadedFile)
+            ? $this->uploadFile($uploadedFile, $dest, $options)
+            : $this->uploadFromSymfonyObject($uploadedFile, $dest, $options);
 
-        if (isset($result['success']) && $result['success'] === true) {
-            $object = $result['data'][0];
-
-            $dem = [];
-
-            if (str_starts_with($object['mime_type'], 'image')) {
-                $dem = $this->getImageDimession($object['uri']);
-            }
-
-            $file = new File([
-                'uri' => $object['uri'],
-                'filename' => $object['name'],
-                'filesize' => $object['size'],
-                'filemime' => $object['mime_type'],
-                'uid'      => $options['uid'] ?? null,
-                'alt'      => $options['alt'] ?? null,
-                'title'    => $options['title'] ?? null,
-                'description' => $options['description'] ?? null,
-                'width'    => $dem['width'] ?? null,
-                'height'   => $dem['height'] ?? null,
-            ],getAppContainer()->get('database'), getAppContainer()->get('logger'));
-
-            if ( $file->save() ) return $file;
+        if (($result['success'] ?? false) !== true) {
+            return null;
         }
 
-        return null;
+        $object = $result['data'][0];
+
+        $dem = [];
+
+        if (str_starts_with((string) $object['mime_type'], 'image')) {
+            $dem = $this->getImageDimession($object['uri']);
+        }
+
+        $file = new File([
+            'uri' => $object['uri'],
+            'filename' => $object['name'],
+            'filesize' => $object['size'],
+            'filemime' => $object['mime_type'],
+            'uid'      => $options['uid'] ?? null,
+            'alt'      => $options['alt'] ?? null,
+            'title'    => $options['title'] ?? null,
+            'description' => $options['description'] ?? null,
+            'width'    => $dem['width'] ?? null,
+            'height'   => $dem['height'] ?? null,
+        ], getAppContainer()->get('database'), getAppContainer()->get('logger'));
+
+        return $file->save() ? $file : null;
     }
 }

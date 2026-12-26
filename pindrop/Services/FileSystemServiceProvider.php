@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Simp\Pindrop\Services;
 
 use DI\ContainerBuilder;
+use Simp\Pindrop\Events\SystemEvents\Events;
 use Simp\Pindrop\FileSystem\ConfigurableStreamWrapper;
 use Simp\Pindrop\FileSystem\FileSystem;
 use Simp\Pindrop\FileSystem\FileSystemInterface;
 use Simp\Pindrop\FileSystem\FileSystemService;
-use function DI\get;
 
 /**
  * FileSystem Service Provider
@@ -58,11 +58,25 @@ class FileSystemServiceProvider
         ]);
     }
 
+    /**
+     * One entry per stream wrapper
+     */
     public static function buildFilesystemConfig(): array
     {
-        return [
-            'public_stream' => getenv('PUBLIC_STREAM') ?: 'public://',
+        $config = [
+            [
+                'protocol'  => ($_ENV['PUBLIC_STREAM'] ?? '') ?: 'public://',
+                'base_path' => ($_ENV['PUBLIC_STREAM_DIR'] ?? ''),
+            ],
         ];
+
+        $list = \appEvents()->invokeEvents(Events::STREAM_WRAPPER, ['wrappers'=>$config]);
+        if (is_array($list) && isset($list['wrappers']) && 
+        is_array($list['wrappers']) && array_key_exists(0, $list['wrappers'])) {
+            return $list['wrappers'];
+        }
+
+        return $config;
     }
 
     /**

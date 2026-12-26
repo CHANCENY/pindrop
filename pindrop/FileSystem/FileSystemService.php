@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Simp\Pindrop\FileSystem;
 
 use Psr\Container\ContainerInterface;
+use Simp\Pindrop\Events\SystemEvents\Events;
 use Simp\Pindrop\Logger\LoggerInterface;
 use Simp\StreamWrapper\WrapperRegister\WrapperRegister;
 
@@ -20,6 +21,7 @@ class FileSystemService
 
     public function __construct(private readonly array $config = [], ?LoggerInterface $logger = null, ?ContainerInterface $container = null)
     {
+       // dump($config);
         $this->fileSystem = new FileSystem($this->config, $logger);
     }
 
@@ -37,7 +39,10 @@ class FileSystemService
     public static function createFromEnv(?LoggerInterface $logger = null): self
     {
         $config = [
-            'public_stream' => $_ENV['PUBLIC_STREAM'] ?? 'public://',
+            [
+                'protocol'=> $_ENV['PUBLIC_STREAM'],
+                'base_path' => $_ENV['PUBLIC_STREAM_DIR'],
+            ]
         ];
 
         return new self($config, $logger);

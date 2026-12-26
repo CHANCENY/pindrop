@@ -244,11 +244,11 @@ if ($environment !== 'production' && $debug === true) {
 // Create from environment
 $fileSystemService = FileSystemService::createFromEnv(getAppContainer()->get('logger'));
 
-// Or create with custom config
-$fileSystemService = new FileSystemService([
-    'public_stream' => $_ENV['PUBLIC_STREAM'],
-    'public_stream_dir' => $_ENV['PUBLIC_STREAM_DIR']
-], getAppContainer()->get('logger'));
+// // Or create with custom config
+// $fileSystemService = new FileSystemService([
+//     'public_stream' => $_ENV['PUBLIC_STREAM'],
+//     'public_stream_dir' => $_ENV['PUBLIC_STREAM_DIR']
+// ], getAppContainer()->get('logger'));
 
 /**
  * Get the application container
@@ -299,5 +299,3 @@ function app(string $service)
 function buildControllerResponse($controller, $method, $request, $route_name, $options) {
     return call_user_func_array([$controller, $method], [$request, $route_name, $options]);
 }
-
-

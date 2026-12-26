@@ -944,6 +944,17 @@ class PluginManager
 
             \appEvents()->invokeEvents(Events::PLUGIN_INSTALLED, ['plugin_id' => $pluginId]);
 
+            // find plugin install.php
+            $install = $this->plugins[$pluginId]['path'] . DIRECTORY_SEPARATOR . 'install.php';
+            if (file_exists($install)) {
+                // call plugin_id __install();
+                require_once $install;
+                
+                if (\function_exists("{$pluginId}_install")) {
+                    \call_user_func("{$pluginId}_install", $pluginId,$plugin);
+                }
+            }
+
             return true;
 
         } catch (Exception $e) {
@@ -974,8 +985,7 @@ class PluginManager
             }
 
             // Mark as uninstalled
-            $this->plugins[$pluginId]['installed'] = false;
-            unset($this->plugins[$pluginId]['installed_at']);
+            unset($this->plugins[$pluginId]);
 
             // Remove plugin config
             unset($this->pluginConfigs[$pluginId]);
@@ -988,6 +998,17 @@ class PluginManager
             $this->savePluginState();
 
             \appEvents()->invokeEvents(Events::PLUGIN_UNINSTALLED, ['plugin_id' => $pluginId]);
+
+            // find plugin install.php
+            $install = $plugin['path'] . DIRECTORY_SEPARATOR . 'install.php';
+            if (file_exists($install)) {
+                // call plugin_id __install();
+                require_once $install;
+                
+                if (\function_exists("{$pluginId}_uninstall")) {
+                    \call_user_func("{$pluginId}_uninstall", $pluginId,$plugin);
+                }
+            }
 
             return true;
 

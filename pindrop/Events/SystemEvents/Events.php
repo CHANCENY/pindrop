@@ -38,4 +38,14 @@ class Events
 
     public const string HOME_PAGE_REQUEST = "pages.request.home";
 
+    public const string FILE_CREATED = "file.created";
+
+    public const string FILE_DELETED = "file.deleted";
+
+    public const string FILE_COPY    = "file.copy";
+
+    public const string FILE_MOVED   = "file.moved";
+
+    public const string STREAM_WRAPPER = "stream.wrapper";
+
 }
