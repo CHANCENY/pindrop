@@ -100,13 +100,13 @@
       .cu-shell {
         font-family: 'Segoe UI', system-ui, sans-serif;
         font-size: 14px;
-        color: #1a1a2e;
-        --cu-accent:   #4f46e5;
-        --cu-accent2:  #7c3aed;
-        --cu-danger:   #dc2626;
-        --cu-success:  #16a34a;
-        --cu-border:   #d1d5db;
-        --cu-bg:       #f9fafb;
+        color: #14283d;
+        --cu-accent:   #0f766e;
+        --cu-accent2:  #115e59;
+        --cu-danger:   #b42318;
+        --cu-success:  #15803d;
+        --cu-border:   #dce4ec;
+        --cu-bg:       #f3f6f9;
         --cu-radius:   10px;
       }
 
@@ -125,7 +125,7 @@
       .cu-drop:hover,
       .cu-drop.cu-drag-over {
         border-color: var(--cu-accent);
-        background: #eef2ff;
+        background: #e6f5f3;
       }
       .cu-drop-icon {
         display: block;
@@ -137,12 +137,12 @@
         display: block;
         font-size: 15px;
         font-weight: 600;
-        color: #374151;
+        color: #172b4d;
         margin-bottom: 4px;
       }
       .cu-drop-hint {
         font-size: 12px;
-        color: #6b7280;
+        color: #607086;
       }
       .cu-drop input[type=file] {
         position: absolute;
@@ -180,7 +180,7 @@
         width: 44px; height: 44px;
         border-radius: 6px;
         object-fit: cover;
-        background: #e5e7eb;
+        background: #dce4ec;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -202,14 +202,14 @@
       }
       .cu-fmeta {
         font-size: 11px;
-        color: #6b7280;
+        color: #607086;
         margin-top: 2px;
       }
 
       /* progress bar */
       .cu-bar-wrap {
         height: 4px;
-        background: #e5e7eb;
+        background: #dce4ec;
         border-radius: 2px;
         margin-top: 6px;
         overflow: hidden;
@@ -238,7 +238,7 @@
         background: none;
         border: none;
         cursor: pointer;
-        color: #9ca3af;
+        color: #607086;
         font-size: 18px;
         line-height: 1;
         padding: 4px 6px;

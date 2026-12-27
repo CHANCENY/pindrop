@@ -106,9 +106,24 @@ class AdminController extends ControllerBase
             }
         }
 
+        $currentUser = \getAppContainer()->get('current_user');
+        $user = null;
+        if ($currentUser && $currentUser->isLoggedIn()) {
+            $account = $currentUser->getUser();
+            if ($account) {
+                $user = [
+                    'id' => $account->getId(),
+                    'username' => $account->getUsername(),
+                    'display_name' => $account->getDisplayName(),
+                    'role' => $account->getRole(),
+                ];
+            }
+        }
+
         return $this->renderTwig('admin/admin/home.twig', [
             'page_title' => 'Welcome',
-            'is_public_page' => true
+            'is_public_page' => true,
+            'user' => $user,
         ]);
     }
 
@@ -287,17 +302,42 @@ class AdminController extends ControllerBase
     public function editUser(Request $request, string $route_name, array $options): Response
     {
         $user_id = $request->query->get('user_id');
-        $user = User::loadById($user_id, $this->database);
+        $user = User::loadById((int) $user_id, $this->database);
 
         if (!$user) {
             return $this->redirect('/admin/users');
         }
 
+        $roles = [
+            'super_admin' => 'Super Administrator',
+            'admin' => 'Administrator',
+            'moderator' => 'Moderator',
+            'user' => 'User',
+            'guest' => 'Guest'
+        ];
+        $statuses = [
+            'active' => 'Active',
+            'inactive' => 'Inactive',
+            'pending' => 'Pending',
+            'suspended' => 'Suspended',
+            'banned' => 'Banned'
+        ];
+        $genders = [
+            'male' => 'Male',
+            'female' => 'Female',
+            'other' => 'Other',
+            'prefer_not_to_say' => 'Prefer not to say'
+        ];
+        $visibilities = [
+            'public' => 'Public',
+            'private' => 'Private',
+            'friends_only' => 'Friends only'
+        ];
+
         if ($request->isMethod('POST')) {
             $data = $request->request->all();
 
             try {
-                // Update user fields
                 if (!empty($data['username'])) {
                     $user->setUsername($data['username']);
                 }
@@ -307,6 +347,9 @@ class AdminController extends ControllerBase
                 }
 
                 if (!empty($data['password'])) {
+                    if (($data['confirm_password'] ?? '') !== $data['password']) {
+                        throw new InvalidArgumentException('Passwords do not match');
+                    }
                     $user->setPassword($data['password']);
                 }
 
@@ -318,18 +361,24 @@ class AdminController extends ControllerBase
                     $user->setStatus($data['status']);
                 }
 
+                $this->applyUserFields($user, $data);
+
                 if ($user->save()) {
                     return $this->redirect('/admin/users');
-                } else {
-                    throw new RuntimeException('Failed to update user');
                 }
+
+                throw new RuntimeException('Failed to update user');
 
             } catch (Exception $e) {
                 return $this->renderTwig('admin/users/edit.twig', [
                     'page_title' => 'Edit User',
                     'user' => $user,
                     'error' => $e->getMessage(),
-                    'data' => $data
+                    'data' => $data,
+                    'roles' => $roles,
+                    'statuses' => $statuses,
+                    'genders' => $genders,
+                    'visibilities' => $visibilities
                 ]);
             }
         }
@@ -337,19 +386,126 @@ class AdminController extends ControllerBase
         return $this->renderTwig('admin/users/edit.twig', [
             'page_title' => 'Edit User',
             'user' => $user,
-            'roles' => [
-                'super_admin' => 'Super Administrator',
-                'admin' => 'Administrator',
-                'moderator' => 'Moderator',
-                'user' => 'User'
-            ],
-            'statuses' => [
-                'active' => 'Active',
-                'inactive' => 'Inactive',
-                'pending' => 'Pending',
-                'suspended' => 'Suspended'
-            ]
+            'roles' => $roles,
+            'statuses' => $statuses,
+            'genders' => $genders,
+            'visibilities' => $visibilities
         ]);
+    }
+
+    /**
+     * Apply all editable profile, security, and preference fields to a user.
+     */
+    private function applyUserFields(User $user, array $data): void
+    {
+        $stringFields = [
+            'first_name' => 'setFirstName',
+            'last_name' => 'setLastName',
+            'full_name' => 'setFullName',
+            'display_name' => 'setDisplayName',
+            'avatar_url' => 'setAvatarUrl',
+            'bio' => 'setBio',
+            'phone' => 'setPhone',
+            'timezone' => 'setTimezone',
+            'language' => 'setLanguage',
+            'country' => 'setCountry',
+            'gender' => 'setGender',
+            'verification_method' => 'setVerificationMethod',
+            'two_factor_secret' => 'setTwoFactorSecret',
+            'last_login_ip' => 'setLastLoginIp',
+            'last_login_user_agent' => 'setLastLoginUserAgent'
+        ];
+
+        foreach ($stringFields as $field => $setter) {
+            if (array_key_exists($field, $data)) {
+                $value = trim((string) $data[$field]);
+                $user->$setter($value === '' ? null : $value);
+            }
+        }
+
+        if (array_key_exists('profile_visibility', $data) && $data['profile_visibility'] !== '') {
+            $user->setProfileVisibility((string) $data['profile_visibility']);
+        }
+
+        $dateFields = [
+            'date_of_birth' => 'setDateOfBirth',
+            'email_verified_at' => 'setEmailVerifiedAt',
+            'phone_verified_at' => 'setPhoneVerifiedAt',
+            'verified_at' => 'setVerifiedAt',
+            'last_login_at' => 'setLastLoginAt',
+            'locked_until' => 'setLockedUntil'
+        ];
+
+        foreach ($dateFields as $field => $setter) {
+            if (array_key_exists($field, $data)) {
+                $user->$setter($this->parseUserDate($data[$field]));
+            }
+        }
+
+        $boolFields = [
+            'is_verified' => 'setIsVerified',
+            'two_factor_enabled' => 'setTwoFactorEnabled',
+            'email_notifications' => 'setEmailNotifications',
+            'sms_notifications' => 'setSmsNotifications',
+            'push_notifications' => 'setPushNotifications'
+        ];
+
+        foreach ($boolFields as $field => $setter) {
+            if (array_key_exists($field, $data)) {
+                $user->$setter(filter_var($data[$field], FILTER_VALIDATE_BOOLEAN));
+            }
+        }
+
+        if (array_key_exists('login_attempts', $data) && $data['login_attempts'] !== '') {
+            $user->setLoginAttempts(max(0, (int) $data['login_attempts']));
+        }
+
+        if (array_key_exists('permissions', $data)) {
+            $user->setPermissions($this->parseUserJsonField($data['permissions'], 'Permissions'));
+        }
+
+        if (array_key_exists('metadata', $data)) {
+            $user->setMetadata($this->parseUserJsonField($data['metadata'], 'Metadata'));
+        }
+
+        if (array_key_exists('preferences', $data)) {
+            $user->setPreferences($this->parseUserJsonField($data['preferences'], 'Preferences'));
+        }
+
+        if (array_key_exists('backup_codes', $data)) {
+            $user->setBackupCodes($this->parseUserJsonField($data['backup_codes'], 'Backup codes'));
+        }
+    }
+
+    private function parseUserDate(mixed $value): ?DateTime
+    {
+        if ($value === null || trim((string) $value) === '') {
+            return null;
+        }
+
+        try {
+            return new DateTime((string) $value);
+        } catch (Exception) {
+            throw new InvalidArgumentException('Invalid date value: ' . $value);
+        }
+    }
+
+    private function parseUserJsonField(mixed $value, string $label): ?array
+    {
+        if ($value === null || trim((string) $value) === '') {
+            return null;
+        }
+
+        if (is_array($value)) {
+            return $value;
+        }
+
+        $decoded = json_decode((string) $value, true);
+        if (!is_array($decoded)) {
+            throw new InvalidArgumentException($label . ' must be valid JSON');
+        }
+
+        return $decoded;
     }
 
     /**
@@ -1591,8 +1747,11 @@ Generated: " . date('Y-m-d H:i:s') . "
         $container = getAppContainer();
         $currentUser = $container->get('current_user');
 
+        $user_id = (int) $user_id;
+        $isAdmin = in_array($currentUser?->getUser()?->getRole(), ['admin', 'super_admin'], true);
+
         // Security check: user can only view their own profile or admin can view any
-        if (!$currentUser || ($currentUser->getUser()->getId() !== $user_id && !in_array($currentUser->getUser()->getRole(), ['admin', 'super_admin']))) {
+        if (!$currentUser || ($currentUser->getUser()->getId() !== $user_id && !$isAdmin)) {
             return new RedirectResponse('/admin/login?redirect=' . urlencode($request->getRequestUri()));
         }
 
@@ -1607,30 +1766,51 @@ Generated: " . date('Y-m-d H:i:s') . "
             // Prepare user data for display (security-conscious)
             $userData = [
                 'id' => $user->getId(),
+                'uuid' => $user->getUuid(),
                 'username' => $user->getUsername(),
                 'email' => $user->getEmail(),
+                'display_name' => $user->getDisplayName(),
+                'full_name' => $user->getFullName(),
+                'first_name' => $user->getFirstName(),
+                'last_name' => $user->getLastName(),
+                'avatar_url' => $user->getAvatarUrl(),
+                'bio' => $user->getBio(),
+                'phone' => $user->getPhone(),
+                'timezone' => $user->getTimezone(),
+                'language' => $user->getLanguage(),
+                'country' => $user->getCountry(),
+                'date_of_birth' => $user->getDateOfBirth(),
+                'gender' => $user->getGender(),
                 'role' => $user->getRole(),
+                'status' => $user->getStatus() ?? 'active',
+                'profile_visibility' => $user->getProfileVisibility(),
+                'email_verified_at' => $user->getEmailVerifiedAt(),
+                'phone_verified_at' => $user->getPhoneVerifiedAt(),
+                'is_verified' => $user->isVerified(),
+                'verified_at' => $user->getVerifiedAt(),
+                'verification_method' => $user->getVerificationMethod(),
+                'two_factor_enabled' => $user->getTwoFactorEnabled(),
                 'created_at' => $user->getCreatedAt(),
                 'updated_at' => $user->getUpdatedAt(),
-                'status' => $user->getStatus() ?? 'active',
                 'content_count' => 0,
-                'recent_content' => array_map(fn($content) => [
-                    'id' => $content->getId(),
-                    'title' => $content->getTitle(),
-                    'type' => $content->getNodeType(),
-                    'status' => $content->getStatus(),
-                    'created_at' => $content->getCreatedAt(),
-                    'url' => '/admin/content/edit/' . $content->getId()
-                ], [])
+                'recent_content' => []
             ];
 
             // Add additional admin-only data if current user is admin
-            if (in_array($currentUser->getUser()->getRole(), ['admin', 'super_admin'])) {
+            if ($isAdmin) {
                 $userData['admin_info'] = [
                     'last_login' => $user->getLastLoginAt(),
                     'login_count' => $user->getLoginCount() ?? 0,
+                    'login_attempts' => $user->getLoginAttempts(),
                     'ip_address' => $user->getLastLoginIp(),
-                    'is_verified' => $user->isVerified() ?? false
+                    'user_agent' => $user->getLastLoginUserAgent(),
+                    'locked_until' => $user->getLockedUntil(),
+                    'is_verified' => $user->isVerified(),
+                    'email_notifications' => $user->getEmailNotifications(),
+                    'sms_notifications' => $user->getSmsNotifications(),
+                    'push_notifications' => $user->getPushNotifications(),
+                    'permissions' => $user->getPermissions(),
+                    'deleted_at' => $user->getDeletedAt()
                 ];
             }
 
@@ -1638,7 +1818,7 @@ Generated: " . date('Y-m-d H:i:s') . "
                 'page_title' => 'User Profile: ' . $user->getUsername(),
                 'user' => $userData,
                 'current_user' => $currentUser->getUser(),
-                'is_admin' => in_array($currentUser->getUser()->getRole(), ['admin', 'super_admin']),
+                'is_admin' => $isAdmin,
                 'is_own_profile' => $currentUser->getUser()->getId() === $user_id
             ]);
 

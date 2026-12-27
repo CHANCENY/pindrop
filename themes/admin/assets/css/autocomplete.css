@@ -15,7 +15,7 @@
     left: 0;
     right: 0;
     background-color: #fff;
-    border: 1px solid #ddd;
+    border: 1px solid #dce4ec;
     border-top: none;
     max-height: 200px;
     overflow-y: auto;
@@ -27,7 +27,7 @@
 .autocomplete-item {
     padding: 8px 12px;
     cursor: pointer;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid #eef3f7;
     transition: background-color 0.2s ease;
     color: #000;
     font-weight: 500;
@@ -39,12 +39,12 @@
 
 .autocomplete-item:hover,
 .autocomplete-item.highlighted {
-    background-color: #007bff;
+    background-color: #0f766e;
     color: #fff;
 }
 
 .autocomplete-item.selected {
-    background-color: #e9ecef;
+    background-color: #f3f6f9;
     font-weight: 500;
 }
 
@@ -57,7 +57,7 @@
 }
 
 .autocomplete-loading {
-    background-color: #f9f9f9;
+    background-color: #f3f6f9;
 }
 
 /* Loading indicator */
@@ -72,33 +72,33 @@
 /* Dark theme support */
 @media (prefers-color-scheme: dark) {
     .autocomplete-dropdown {
-        background-color: #2d3748;
-        border-color: #4a5568;
+        background-color: #172b4d;
+        border-color: #607086;
         color: #000;
     }
     
     .autocomplete-item {
-        border-bottom-color: #4a5568;
+        border-bottom-color: #607086;
         color: #000;
     }
     
     .autocomplete-item:hover,
     .autocomplete-item.highlighted {
-        background-color: #007bff;
+        background-color: #0f766e;
         color: #fff;
     }
     
     .autocomplete-item.selected {
-        background-color: #2d3748;
+        background-color: #172b4d;
     }
     
     .autocomplete-loading,
     .autocomplete-no-results {
-        color: #a0aec0;
+        color: #607086;
     }
     
     .autocomplete-loading {
-        background-color: #1a202c;
+        background-color: #172b4d;
     }
 }
 
@@ -109,33 +109,33 @@
 
 .autocomplete-container .form-control:focus {
     outline: none;
-    border-color: #007bff;
-    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+    border-color: #0f766e;
+    box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.25);
 }
 
 /* Error state */
 .autocomplete-container.has-error .form-control {
-    border-color: #dc3545;
+    border-color: #b42318;
 }
 
 .autocomplete-container.has-error .form-control:focus {
-    border-color: #dc3545;
+    border-color: #b42318;
     box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.25);
 }
 
 /* Success state */
 .autocomplete-container.has-success .form-control {
-    border-color: #28a745;
+    border-color: #15803d;
 }
 
 .autocomplete-container.has-success .form-control:focus {
-    border-color: #28a745;
+    border-color: #15803d;
     box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.25);
 }
 
 /* Disabled state */
 .autocomplete-container.disabled .form-control {
-    background-color: #e9ecef;
+    background-color: #f3f6f9;
     opacity: 1;
     cursor: not-allowed;
 }
@@ -155,18 +155,18 @@
 /* Custom template support */
 .autocomplete-item .customer-name {
     font-weight: 500;
-    color: #333;
+    color: #172b4d;
 }
 
 .autocomplete-item .customer-email {
     font-size: 0.875rem;
-    color: #666;
+    color: #607086;
     margin-top: 2px;
 }
 
 .autocomplete-item .customer-meta {
     font-size: 0.75rem;
-    color: #999;
+    color: #607086;
     margin-top: 2px;
 }
 
@@ -199,7 +199,7 @@
 
 /* Keyboard navigation focus */
 .autocomplete-item:focus {
-    outline: 2px solid #007bff;
+    outline: 2px solid #0f766e;
     outline-offset: -2px;
 }
 

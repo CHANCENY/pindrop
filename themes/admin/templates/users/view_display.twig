@@ -3,395 +3,310 @@
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block content %}
-<style>
-.user-profile-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 20px;
-}
-
-.profile-header {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    padding: 30px;
-    border-radius: 12px;
-    margin-bottom: 30px;
-    display: flex;
-    align-items: center;
-    gap: 30px;
-}
-
-.profile-avatar {
-    width: 100px;
-    height: 100px;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 36px;
-    font-weight: bold;
-    border: 3px solid rgba(255, 255, 255, 0.3);
-}
-
-.profile-info h1 {
-    margin: 0 0 10px 0;
-    font-size: 28px;
-}
-
-.profile-info .role {
-    display: inline-block;
-    background: rgba(255, 255, 255, 0.2);
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 14px;
-    margin-top: 5px;
-}
-
-.profile-info .status {
-    display: inline-block;
-    background: #28a745;
-    color: white;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    margin-left: 10px;
-}
-
-.profile-info .status.inactive {
-    background: #dc3545;
-}
-
-.profile-grid {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 30px;
-    margin-bottom: 30px;
-}
-
-.profile-section {
-    background: white;
-    border-radius: 12px;
-    padding: 25px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-.profile-section h2 {
-    margin: 0 0 20px 0;
-    color: #333;
-    font-size: 20px;
-    border-bottom: 2px solid #f0f0f0;
-    padding-bottom: 10px;
-}
-
-.info-grid {
-    display: grid;
-    gap: 15px;
-}
-
-.info-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 0;
-    border-bottom: 1px solid #f8f9fa;
-}
-
-.info-item:last-child {
-    border-bottom: none;
-}
-
-.info-label {
-    font-weight: 600;
-    color: #666;
-    font-size: 14px;
-}
-
-.info-value {
-    color: #333;
-    font-size: 14px;
-}
-
-.content-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.content-item {
-    background: #f8f9fa;
-    border-radius: 8px;
-    padding: 15px;
-    margin-bottom: 10px;
-    transition: all 0.3s ease;
-}
-
-.content-item:hover {
-    background: #e9ecef;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
-
-.content-item h4 {
-    margin: 0 0 8px 0;
-    font-size: 16px;
-    color: #333;
-}
-
-.content-item .meta {
-    display: flex;
-    gap: 15px;
-    font-size: 12px;
-    color: #666;
-    margin-bottom: 8px;
-}
-
-.content-item .status {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 11px;
-    font-weight: 600;
-}
-
-.content-item .status.published {
-    background: #d4edda;
-    color: #155724;
-}
-
-.content-item .status.draft {
-    background: #fff3cd;
-    color: #856404;
-}
-
-.content-item .status.archived {
-    background: #f8d7da;
-    color: #721c24;
-}
-
-.content-item a {
-    color: #007bff;
-    text-decoration: none;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.content-item a:hover {
-    text-decoration: underline;
-}
-
-.admin-info {
-    background: #fff3cd;
-    border: 1px solid #ffeaa7;
-    border-radius: 8px;
-    padding: 15px;
-    margin-top: 20px;
-}
-
-.admin-info h4 {
-    margin: 0 0 10px 0;
-    color: #856404;
-    font-size: 14px;
-}
-
-.admin-info .info-item {
-    padding: 8px 0;
-}
-
-.action-buttons {
-    display: flex;
-    gap: 10px;
-    margin-top: 20px;
-}
-
-.btn {
-    padding: 8px 16px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 14px;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: all 0.3s ease;
-}
-
-.btn-primary {
-    background: #007bff;
-    color: white;
-}
-
-.btn-primary:hover {
-    background: #0056b3;
-}
-
-.btn-secondary {
-    background: #6c757d;
-    color: white;
-}
-
-.btn-secondary:hover {
-    background: #545b62;
-}
-
-.btn-danger {
-    background: #dc3545;
-    color: white;
-}
-
-.btn-danger:hover {
-    background: #c82333;
-}
-
-.empty-state {
-    text-align: center;
-    padding: 40px;
-    color: #666;
-}
-
-.empty-state i {
-    font-size: 48px;
-    margin-bottom: 15px;
-    opacity: 0.5;
-}
-
-@media (max-width: 768px) {
-    .profile-grid {
-        grid-template-columns: 1fr;
-    }
-    
-    .profile-header {
-        flex-direction: column;
-        text-align: center;
-    }
-    
-    .action-buttons {
-        flex-direction: column;
-    }
-}
-</style>
-
-<div class="user-profile-container">
-    <!-- Profile Header -->
-    <div class="profile-header">
-        <div class="profile-avatar">
-            {{ user.username|slice(0, 1)|upper }}
+<div class="admin-page">
+    <div class="admin-page-header">
+        <div>
+            <h2 class="admin-page-title">User Profile</h2>
+            <p class="admin-page-description">Profile information for {{ user.username }}</p>
         </div>
-        <div class="profile-info">
-            <h1>{{ user.username }}</h1>
-            <div>
-                <span class="role">{{ user.role|title }}</span>
-                <span class="status {{ user.status == 'active' ? '' : 'inactive' }}">
-                    {{ user.status|title }}
-                </span>
-            </div>
+        <div class="admin-page-actions">
+            {% if is_admin %}
+                <a href="/admin/users" class="admin-button admin-button-secondary">
+                    <i class="fa fa-arrow-left"></i> Back to Users
+                </a>
+            {% endif %}
             {% if is_own_profile %}
-                <p style="margin: 10px 0 0 0; opacity: 0.9;">This is your profile</p>
+                <a href="/admin/users/{{ user.id }}/edit" class="admin-button admin-button-primary">
+                    <i class="fa fa-pen"></i> Edit Profile
+                </a>
             {% endif %}
         </div>
     </div>
 
-    <div class="profile-grid">
-        <!-- Main Information -->
-        <div class="profile-section">
-            <h2>Profile Information</h2>
-            <div class="info-grid">
-                <div class="info-item">
-                    <span class="info-label">User ID</span>
-                    <span class="info-value">#{{ user.id }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Username</span>
-                    <span class="info-value">{{ user.username }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Email</span>
-                    <span class="info-value">{{ user.email }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Role</span>
-                    <span class="info-value">{{ user.role|title }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Status</span>
-                    <span class="info-value">{{ user.status|title }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Member Since</span>
-                    <span class="info-value">{{ user.created_at|date('M j, Y') }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Last Updated</span>
-                    <span class="info-value">{{ user.updated_at|date('M j, Y') }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Content Count</span>
-                    <span class="info-value">{{ user.content_count }} items</span>
+    <section class="admin-user-hero">
+        <div class="admin-user-hero-main">
+            <div class="admin-user-hero-avatar">
+                {% if user.avatar_url %}
+                    <img src="{{ user.avatar_url }}" alt="{{ user.username }}">
+                {% else %}
+                    {{ user.username|first|upper }}
+                {% endif %}
+            </div>
+            <div class="admin-user-hero-info">
+                <h3>{{ user.display_name|default(user.username) }}</h3>
+                <p class="admin-user-hero-email">{{ user.email }}</p>
+                <div class="admin-user-hero-badges">
+                    <span class="admin-badge admin-badge-{{ user.role|lower }}">{{ user.role|replace({'_': ' '})|title }}</span>
+                    <span class="admin-status admin-status-{{ user.status|lower }}">{{ user.status|title }}</span>
+                    {% if is_own_profile %}
+                        <span class="admin-status admin-status-active">This is your profile</span>
+                    {% endif %}
                 </div>
             </div>
-
-            {% if is_admin and user.admin_info %}
-                <div class="admin-info">
-                    <h4>🔐 Administrative Information</h4>
-                    <div class="info-grid">
-                        <div class="info-item">
-                            <span class="info-label">Last Login</span>
-                            <span class="info-value">
-                                {% if user.admin_info.last_login %}
-                                    {{ user.admin_info.last_login|date('M j, Y H:i') }}
-                                {% else %}
-                                    Never
-                                {% endif %}
-                            </span>
-                        </div>
-                        <div class="info-item">
-                            <span class="info-label">Login Count</span>
-                            <span class="info-value">{{ user.admin_info.login_count }} times</span>
-                        </div>
-                        <div class="info-item">
-                            <span class="info-label">Last IP Address</span>
-                            <span class="info-value">{{ user.admin_info.ip_address ?: 'Unknown' }}</span>
-                        </div>
-                        <div class="info-item">
-                            <span class="info-label">Verified</span>
-                            <span class="info-value">
-                                {% if user.admin_info.is_verified %}
-                                    ✅ Yes
-                                {% else %}
-                                    ❌ No
-                                {% endif %}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            {% endif %}
         </div>
+        <div class="admin-user-hero-meta">
+            <div class="admin-user-hero-meta-item">
+                <span>User ID</span>
+                <strong>#{{ user.id }}</strong>
+            </div>
+            <div class="admin-user-hero-meta-item">
+                <span>Member since</span>
+                <strong>{{ user.created_at ? user.created_at|date('M j, Y') : '—' }}</strong>
+            </div>
+            <div class="admin-user-hero-meta-item">
+                <span>Content</span>
+                <strong>{{ user.content_count|default(0) }} items</strong>
+            </div>
+        </div>
+    </section>
 
-        <!-- Recent Content -->
-        <div class="profile-section">
-            <h2>Recent Content</h2>
-            {% if user.recent_content|length > 0 %}
-                <ul class="content-list">
-                    {% for content in user.recent_content %}
-                        <li class="content-item">
-                            <h4>{{ content.title }}</h4>
-                            <div class="meta">
-                                <span>{{ content.type|title }}</span>
-                                <span>{{ content.created_at|date('M j, Y') }}</span>
-                                <span class="status {{ content.status }}">{{ content.status|title }}</span>
-                            </div>
-                            <a href="{{ url("admin.content.edit",{id: content.id}) }}">Edit Content</a>
-                        </li>
+    <div class="admin-user-grid">
+        <section class="admin-user-card">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-user"></i></span>
+                <h4>About</h4>
+            </div>
+            <div class="admin-detail-list">
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Username</span>
+                    <span class="admin-detail-value">{{ user.username }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Display name</span>
+                    <span class="admin-detail-value">{{ user.display_name|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Full name</span>
+                    <span class="admin-detail-value">{{ user.full_name|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">First name</span>
+                    <span class="admin-detail-value">{{ user.first_name|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Last name</span>
+                    <span class="admin-detail-value">{{ user.last_name|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Email</span>
+                    <span class="admin-detail-value">{{ user.email }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Phone</span>
+                    <span class="admin-detail-value">{{ user.phone|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Date of birth</span>
+                    <span class="admin-detail-value">{{ user.date_of_birth ? user.date_of_birth|date('M j, Y') : 'Not set' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Gender</span>
+                    <span class="admin-detail-value">{{ user.gender ? user.gender|replace({'_': ' '})|title : 'Not set' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Country</span>
+                    <span class="admin-detail-value">{{ user.country|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Timezone</span>
+                    <span class="admin-detail-value">{{ user.timezone|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Language</span>
+                    <span class="admin-detail-value">{{ user.language|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Profile visibility</span>
+                    <span class="admin-detail-value">{{ user.profile_visibility|replace({'_': ' '})|title }}</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="admin-user-card">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-shield-halved"></i></span>
+                <h4>Account and Verification</h4>
+            </div>
+            <div class="admin-detail-list">
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">UUID</span>
+                    <span class="admin-detail-value admin-mono">{{ user.uuid|default('—') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Role</span>
+                    <span class="admin-detail-value">{{ user.role|replace({'_': ' '})|title }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Status</span>
+                    <span class="admin-detail-value">
+                        <span class="admin-status admin-status-{{ user.status|lower }}">{{ user.status|title }}</span>
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Member since</span>
+                    <span class="admin-detail-value">{{ user.created_at ? user.created_at|date('M j, Y') : '—' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Last updated</span>
+                    <span class="admin-detail-value">{{ user.updated_at ? user.updated_at|date('M j, Y') : '—' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Email verified</span>
+                    <span class="admin-detail-value">
+                        {% if user.email_verified_at %}
+                            <span class="admin-status admin-status-active">Verified</span>
+                            <small class="admin-detail-sub">{{ user.email_verified_at|date('M j, Y H:i') }}</small>
+                        {% else %}
+                            <span class="admin-status admin-status-pending">Not verified</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Phone verified</span>
+                    <span class="admin-detail-value">
+                        {% if user.phone_verified_at %}
+                            <span class="admin-status admin-status-active">Verified</span>
+                            <small class="admin-detail-sub">{{ user.phone_verified_at|date('M j, Y H:i') }}</small>
+                        {% else %}
+                            <span class="admin-status admin-status-pending">Not verified</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Account verified</span>
+                    <span class="admin-detail-value">
+                        {% if user.is_verified %}
+                            <span class="admin-status admin-status-active">Verified</span>
+                            {% if user.verified_at %}<small class="admin-detail-sub">{{ user.verified_at|date('M j, Y H:i') }}</small>{% endif %}
+                        {% else %}
+                            <span class="admin-status admin-status-pending">Not verified</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Verification method</span>
+                    <span class="admin-detail-value">{{ user.verification_method|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Two-factor auth</span>
+                    <span class="admin-detail-value">
+                        {% if user.two_factor_enabled %}
+                            <span class="admin-status admin-status-active">Enabled</span>
+                        {% else %}
+                            <span class="admin-status admin-status-inactive">Disabled</span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        {% if user.bio is not empty %}
+        <section class="admin-user-card admin-user-card-wide">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-quote-left"></i></span>
+                <h4>Bio</h4>
+            </div>
+            <p class="admin-user-bio">{{ user.bio }}</p>
+        </section>
+        {% endif %}
+
+        {% if is_admin and user.admin_info is defined %}
+        <section class="admin-user-card">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-user-shield"></i></span>
+                <h4>Administrative Information</h4>
+            </div>
+            <div class="admin-detail-list">
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Last login</span>
+                    <span class="admin-detail-value">{{ user.admin_info.last_login ? user.admin_info.last_login|date('M j, Y H:i') : 'Never' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Login attempts</span>
+                    <span class="admin-detail-value">{{ user.admin_info.login_attempts }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Last IP address</span>
+                    <span class="admin-detail-value admin-mono">{{ user.admin_info.ip_address ?: 'Unknown' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Locked until</span>
+                    <span class="admin-detail-value">{{ user.admin_info.locked_until ? user.admin_info.locked_until|date('M j, Y H:i') : 'Not locked' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Deleted at</span>
+                    <span class="admin-detail-value">{{ user.admin_info.deleted_at ? user.admin_info.deleted_at|date('M j, Y H:i') : '—' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Email notifications</span>
+                    <span class="admin-detail-value">
+                        <span class="admin-status {{ user.admin_info.email_notifications ? 'admin-status-active' : 'admin-status-inactive' }}">{{ user.admin_info.email_notifications ? 'On' : 'Off' }}</span>
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">SMS notifications</span>
+                    <span class="admin-detail-value">
+                        <span class="admin-status {{ user.admin_info.sms_notifications ? 'admin-status-active' : 'admin-status-inactive' }}">{{ user.admin_info.sms_notifications ? 'On' : 'Off' }}</span>
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Push notifications</span>
+                    <span class="admin-detail-value">
+                        <span class="admin-status {{ user.admin_info.push_notifications ? 'admin-status-active' : 'admin-status-inactive' }}">{{ user.admin_info.push_notifications ? 'On' : 'Off' }}</span>
+                    </span>
+                </div>
+                <div class="admin-detail-item admin-detail-item-stack">
+                    <span class="admin-detail-label">Last user agent</span>
+                    <span class="admin-detail-value admin-break">{{ user.admin_info.user_agent ?: 'Unknown' }}</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="admin-user-card">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-lock"></i></span>
+                <h4>Permissions</h4>
+            </div>
+            {% if user.admin_info.permissions is not empty %}
+                <div class="admin-pill-list">
+                    {% for permission in user.admin_info.permissions %}
+                        <span class="admin-user-chip">{{ permission }}</span>
                     {% endfor %}
-                </ul>
+                </div>
             {% else %}
-                <div class="empty-state">
-                    <i class="fa fa-file-text-o"></i>
-                    <p>No content created yet</p>
+                <p class="admin-user-empty-value">No permissions set.</p>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <section class="admin-user-card admin-user-card-wide">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-file-text"></i></span>
+                <h4>Recent Content</h4>
+            </div>
+            {% if user.recent_content|length > 0 %}
+                <div class="admin-detail-list">
+                    {% for content in user.recent_content %}
+                        <div class="admin-detail-item">
+                            <span class="admin-detail-label">
+                                <strong class="admin-user-content-title">{{ content.title }}</strong>
+                                <small class="admin-detail-sub">{{ content.type|title }}{% if content.created_at %} · {{ content.created_at|date('M j, Y') }}{% endif %}</small>
+                            </span>
+                            <span class="admin-detail-value admin-user-content-actions">
+                                <span class="admin-status admin-status-{{ content.status|lower }}">{{ content.status|title }}</span>
+                                <a href="{{ content.url }}" class="admin-link">Edit content</a>
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="admin-empty-state">
+                    <i class="fa fa-file-text-o admin-empty-icon"></i>
+                    <p class="admin-empty-title">No content yet</p>
+                    <p class="admin-empty-description">This user has not created any content.</p>
                 </div>
             {% endif %}
-        </div>
+        </section>
     </div>
 </div>
 {% endblock %}

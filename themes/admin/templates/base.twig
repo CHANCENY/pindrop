@@ -11,6 +11,303 @@
   <!-- Optional: Add PNG for sharper display on high-res screens -->
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     {{ asset_handler.renderCss() }}
+    <style>
+        :root {
+            --admin-primary-color: #0f766e;
+            --admin-primary-hover: #115e59;
+            --admin-secondary-color: #52657a;
+            --admin-success-color: #15803d;
+            --admin-warning-color: #b45309;
+            --admin-danger-color: #b42318;
+            --admin-background: #ffffff;
+            --admin-surface: #f3f6f9;
+            --admin-border: #dce4ec;
+            --admin-text-primary: #172b4d;
+            --admin-text-secondary: #607086;
+            --admin-navy: #14283d;
+            --admin-navy-deep: #0b1f33;
+            --admin-teal-soft: #e6f5f3;
+            --admin-teal-mint: #ccfbf1;
+            --admin-teal-bright: #5eead4;
+            --admin-sidebar-background: #14283d;
+            --admin-sidebar-border: #263d52;
+            --admin-sidebar-text: #b8c7d6;
+            --admin-shadow-sm: 0 1px 3px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04);
+            --admin-shadow-md: 0 8px 20px rgb(15 23 42 / 0.09);
+            --admin-shadow-lg: 0 16px 36px rgb(15 23 42 / 0.12);
+            --admin-radius: 0.5rem;
+            --admin-radius-lg: 0.75rem;
+        }
+
+        .admin-body {
+            background: var(--admin-surface);
+            color: var(--admin-text-primary);
+        }
+
+        .admin-header {
+            background: var(--admin-background);
+            border-bottom: 1px solid var(--admin-border);
+            border-top: 3px solid var(--admin-primary-color);
+            box-shadow: var(--admin-shadow-sm);
+        }
+
+        .admin-logo a {
+            color: var(--admin-primary-color);
+        }
+
+        .admin-logo a:hover {
+            color: var(--admin-primary-hover);
+        }
+
+        .admin-header .admin-user-name {
+            color: var(--admin-text-primary);
+            padding: 0.45rem 0.85rem;
+            border-radius: var(--admin-radius);
+            transition: color 0.2s, background-color 0.2s;
+        }
+
+        .admin-header .admin-user-name:hover {
+            color: var(--admin-primary-color);
+            background: var(--admin-teal-soft);
+        }
+
+        .admin-header .admin-logout {
+            color: var(--admin-text-secondary);
+            border: 1px solid var(--admin-border);
+            background: var(--admin-background);
+            font-weight: 600;
+        }
+
+        .admin-header .admin-logout:hover {
+            color: var(--admin-danger-color);
+            border-color: #f3c4c0;
+            background: #fff1f0;
+        }
+
+        .admin-header .admin-user-menu select.form-control {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--admin-border);
+            border-radius: var(--admin-radius);
+            background: var(--admin-background);
+            color: var(--admin-text-primary);
+            font-size: 0.875rem;
+        }
+
+        .admin-header .admin-user-menu select.form-control:focus {
+            outline: none;
+            border-color: var(--admin-primary-color);
+            box-shadow: 0 0 0 3px rgb(15 118 110 / 0.14);
+        }
+
+        .admin-sidebar {
+            background:
+                radial-gradient(circle at 12% 4%, rgb(20 184 166 / 0.18), transparent 34%),
+                linear-gradient(180deg, var(--admin-navy-deep) 0%, var(--admin-navy) 55%, #12344a 100%);
+            border-right: 1px solid var(--admin-sidebar-border);
+        }
+
+        .admin-nav-link {
+            color: var(--admin-sidebar-text);
+        }
+
+        .admin-nav-link:hover {
+            background: rgb(255 255 255 / 0.07);
+            color: #ffffff;
+        }
+
+        .admin-nav-link.active {
+            background: rgb(45 212 191 / 0.14);
+            color: var(--admin-teal-mint);
+            border-left-color: #2dd4bf;
+        }
+
+        .admin-content {
+            background: var(--admin-surface);
+        }
+
+        .admin-page-title,
+        .admin-section-title,
+        .admin-content-title {
+            color: var(--admin-text-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .admin-page-description,
+        .admin-content-description {
+            color: var(--admin-text-secondary);
+        }
+
+        .admin-section,
+        .admin-form-container,
+        .admin-stat-card,
+        .admin-content-card,
+        .admin-plugin-card,
+        .admin-user-card,
+        .admin-profile-header {
+            background: var(--admin-background);
+            border: 1px solid var(--admin-border);
+            border-radius: var(--admin-radius-lg);
+            box-shadow: var(--admin-shadow-sm);
+        }
+
+        .admin-form-input,
+        .admin-form-select,
+        .admin-form-textarea,
+        .admin-search-input,
+        .admin-filter-select {
+            background: var(--admin-background);
+            color: var(--admin-text-primary);
+            border: 1px solid var(--admin-border);
+            border-radius: var(--admin-radius);
+        }
+
+        .admin-form-input:focus,
+        .admin-form-select:focus,
+        .admin-form-textarea:focus,
+        .admin-search-input:focus,
+        .admin-filter-select:focus {
+            outline: none;
+            border-color: var(--admin-primary-color);
+            box-shadow: 0 0 0 3px rgb(15 118 110 / 0.14);
+        }
+
+        .admin-form-input::placeholder,
+        .admin-form-textarea::placeholder,
+        .admin-search-input::placeholder {
+            color: var(--admin-text-secondary);
+        }
+
+        .admin-button-primary {
+            background: var(--admin-primary-color);
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgb(15 23 42 / 0.12);
+        }
+
+        .admin-button-primary:hover {
+            background: var(--admin-primary-hover);
+            box-shadow: var(--admin-shadow-sm);
+        }
+
+        .admin-button-secondary {
+            background: var(--admin-background);
+            color: var(--admin-text-primary);
+            border: 1px solid var(--admin-border);
+        }
+
+        .admin-button-secondary:hover {
+            background: var(--admin-teal-soft);
+            border-color: var(--admin-primary-color);
+            color: var(--admin-primary-color);
+        }
+
+        .admin-button-danger {
+            background: var(--admin-danger-color);
+            color: #ffffff;
+        }
+
+        .admin-button-danger:hover {
+            background: #912018;
+        }
+
+        .admin-link,
+        .admin-plugin-link,
+        .admin-plugin-author a {
+            color: var(--admin-primary-color);
+        }
+
+        .admin-link:hover,
+        .admin-plugin-link:hover,
+        .admin-plugin-author a:hover {
+            color: var(--admin-primary-hover);
+            text-decoration: underline;
+        }
+
+        .admin-table-container {
+            background: var(--admin-background);
+            border: 1px solid var(--admin-border);
+            border-radius: var(--admin-radius-lg);
+            box-shadow: var(--admin-shadow-sm);
+            overflow: hidden;
+        }
+
+        .admin-table th {
+            background: var(--admin-surface);
+            color: var(--admin-text-secondary);
+            border-bottom: 1px solid var(--admin-border);
+        }
+
+        .admin-table td {
+            border-bottom: 1px solid var(--admin-border);
+            color: var(--admin-text-primary);
+        }
+
+        .admin-table-row:hover {
+            background: var(--admin-surface);
+        }
+
+        .admin-badge-user,
+        .admin-status-active,
+        .admin-status-published,
+        .admin-status-available,
+        .admin-status-installed {
+            background: var(--admin-teal-mint);
+            color: var(--admin-primary-hover);
+        }
+
+        .admin-badge-administrator,
+        .admin-status-draft,
+        .admin-status-pending,
+        .admin-status-disabled {
+            background: #fef3c7;
+            color: #854d0e;
+        }
+
+        .admin-status-inactive,
+        .admin-status-suspended,
+        .admin-status-banned {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .flash-messages .alert {
+            padding: 0.85rem 1rem;
+            margin-bottom: 0.75rem;
+            border-radius: var(--admin-radius);
+            border-left: 4px solid var(--admin-primary-color);
+            background: var(--admin-teal-soft);
+            color: var(--admin-primary-hover);
+            font-weight: 500;
+        }
+
+        .flash-messages .alert-success {
+            border-left-color: var(--admin-success-color);
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .flash-messages .alert-warning {
+            border-left-color: var(--admin-warning-color);
+            background: #fef3c7;
+            color: #854d0e;
+        }
+
+        .flash-messages .alert-error,
+        .flash-messages .alert-danger {
+            border-left-color: var(--admin-danger-color);
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .admin-button:focus-visible,
+        .admin-nav-link:focus-visible,
+        .admin-action-card:focus-visible,
+        .admin-dashboard-link-card:focus-visible,
+        .admin-logout:focus-visible,
+        .admin-header .admin-user-name:focus-visible {
+            outline: 3px solid rgb(15 118 110 / 0.28);
+            outline-offset: 2px;
+        }
+    </style>
     {% block head %}{% endblock %}
 </head>
 <body class="admin-body">
@@ -37,8 +334,13 @@
                 </div>
                 {% endif %}
                 <div class="admin-user-menu">
-                    <a href="{{ url('users.view.user',{user_id: user.id}) }}"><span class="admin-user-name">{{ user.display_name ?? user.username }}</span></a>
-                    <a href="/user/logout" class="admin-logout">Logout</a>
+                    {% if is_login and user is defined and user %}
+                        <a href="{{ url('users.view.user',{user_id: user.id}) }}"><span class="admin-user-name">{{ user.display_name ?? user.username }}</span></a>
+                        <a href="/user/logout" class="admin-logout">Logout</a>
+                    {% else %}
+                        <a href="/user/login" class="admin-user-name">Login</a>
+                        <a href="/user/register" class="admin-logout">Register</a>
+                    {% endif %}
                 </div>
             </div>
         </header>

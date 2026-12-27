@@ -5,235 +5,407 @@
 {% block content %}
 <div class="admin-page">
     <div class="admin-page-header">
-        <h2 class="admin-page-title">User Details</h2>
-        <p class="admin-page-description">View complete user profile information</p>
+        <div>
+            <h2 class="admin-page-title">User Details</h2>
+            <p class="admin-page-description">Full account record for {{ user.username }}</p>
+        </div>
         <div class="admin-page-actions">
             <a href="/admin/users" class="admin-button admin-button-secondary">
-                <i class="admin-icon-arrow-left"></i> Back to Users
+                <i class="fa fa-arrow-left"></i> Back to Users
+            </a>
+            <a href="/admin/users/{{ user.id }}/permissions" class="admin-button admin-button-secondary">
+                <i class="fa fa-lock"></i> Permissions
             </a>
             <a href="/admin/users/{{ user.id }}/edit" class="admin-button admin-button-primary">
-                <i class="admin-icon-edit"></i> Edit User
+                <i class="fa fa-pen"></i> Edit User
             </a>
         </div>
     </div>
 
-    <div class="admin-user-profile">
-        <!-- User Header -->
-        <div class="admin-user-header">
-            <div class="admin-user-avatar-large">
-                {{ user.username|first|upper }}
+    <section class="admin-user-hero">
+        <div class="admin-user-hero-main">
+            <div class="admin-user-hero-avatar">
+                {% if user.avatarUrl %}
+                    <img src="{{ user.avatarUrl }}" alt="{{ user.username }}">
+                {% else %}
+                    {{ user.username|first|upper }}
+                {% endif %}
             </div>
-            <div class="admin-user-info">
-                <h3 class="admin-user-name">{{ user.displayName|default(user.username) }}</h3>
-                <p class="admin-user-email">{{ user.email }}</p>
-                <div class="admin-user-badges">
-                    <span class="admin-badge admin-badge-{{ user.role|lower }}">
-                        {{ user.role|replace({'_': ' '})|title }}
+            <div class="admin-user-hero-info">
+                <h3>{{ user.displayName }}</h3>
+                <p class="admin-user-hero-email">{{ user.email }}</p>
+                <div class="admin-user-hero-badges">
+                    <span class="admin-badge admin-badge-{{ user.role|lower }}">{{ user.role|replace({'_': ' '})|title }}</span>
+                    <span class="admin-status admin-status-{{ user.status|lower }}">{{ user.status|title }}</span>
+                    {% if user.isVerified %}
+                        <span class="admin-status admin-status-active">Verified account</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="admin-user-hero-meta">
+            <div class="admin-user-hero-meta-item">
+                <span>User ID</span>
+                <strong>#{{ user.id }}</strong>
+            </div>
+            <div class="admin-user-hero-meta-item">
+                <span>Member since</span>
+                <strong>{{ user.createdAt ? user.createdAt.format('M j, Y') : '—' }}</strong>
+            </div>
+            <div class="admin-user-hero-meta-item">
+                <span>Last login</span>
+                <strong>{{ user.lastLoginAt ? user.lastLoginAt.format('M j, Y H:i') : 'Never' }}</strong>
+            </div>
+        </div>
+    </section>
+
+    <div class="admin-user-grid">
+        <section class="admin-user-card">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-id-card"></i></span>
+                <h4>Account</h4>
+            </div>
+            <div class="admin-detail-list">
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">UUID</span>
+                    <span class="admin-detail-value admin-mono">{{ user.uuid|default('—') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Username</span>
+                    <span class="admin-detail-value">{{ user.username }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Email</span>
+                    <span class="admin-detail-value">{{ user.email }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Role</span>
+                    <span class="admin-detail-value">{{ user.role|replace({'_': ' '})|title }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Status</span>
+                    <span class="admin-detail-value">
+                        <span class="admin-status admin-status-{{ user.status|lower }}">{{ user.status|title }}</span>
                     </span>
-                    <span class="admin-status admin-status-{{ user.status|lower }}">
-                        {{ user.status|title }}
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Profile visibility</span>
+                    <span class="admin-detail-value">{{ user.profileVisibility|replace({'_': ' '})|title }}</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="admin-user-card">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-user"></i></span>
+                <h4>Personal Profile</h4>
+            </div>
+            <div class="admin-detail-list">
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">First name</span>
+                    <span class="admin-detail-value">{{ user.firstName|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Last name</span>
+                    <span class="admin-detail-value">{{ user.lastName|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Full name</span>
+                    <span class="admin-detail-value">{{ user.fullName|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Display name</span>
+                    <span class="admin-detail-value">{{ user.displayName|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Phone</span>
+                    <span class="admin-detail-value">{{ user.phone|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Date of birth</span>
+                    <span class="admin-detail-value">{{ user.dateOfBirth ? user.dateOfBirth.format('M j, Y') : 'Not set' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Gender</span>
+                    <span class="admin-detail-value">{{ user.gender ? user.gender|replace({'_': ' '})|title : 'Not set' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Country</span>
+                    <span class="admin-detail-value">{{ user.country|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Timezone</span>
+                    <span class="admin-detail-value">{{ user.timezone|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Language</span>
+                    <span class="admin-detail-value">{{ user.language|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Avatar URL</span>
+                    <span class="admin-detail-value admin-break">{{ user.avatarUrl|default('Not set') }}</span>
+                </div>
+            </div>
+        </section>
+
+        {% if user.bio is not empty %}
+        <section class="admin-user-card admin-user-card-wide">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-quote-left"></i></span>
+                <h4>Bio</h4>
+            </div>
+            <p class="admin-user-bio">{{ user.bio }}</p>
+        </section>
+        {% endif %}
+
+        <section class="admin-user-card">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-shield-halved"></i></span>
+                <h4>Verification and Security</h4>
+            </div>
+            <div class="admin-detail-list">
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Email verified</span>
+                    <span class="admin-detail-value">
+                        {% if user.isEmailVerified %}
+                            <span class="admin-status admin-status-active">Verified</span>
+                            {% if user.emailVerifiedAt %}<small class="admin-detail-sub">{{ user.emailVerifiedAt.format('M j, Y H:i') }}</small>{% endif %}
+                        {% else %}
+                            <span class="admin-status admin-status-pending">Not verified</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Phone verified</span>
+                    <span class="admin-detail-value">
+                        {% if user.isPhoneVerified %}
+                            <span class="admin-status admin-status-active">Verified</span>
+                            {% if user.phoneVerifiedAt %}<small class="admin-detail-sub">{{ user.phoneVerifiedAt.format('M j, Y H:i') }}</small>{% endif %}
+                        {% else %}
+                            <span class="admin-status admin-status-pending">Not verified</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Account verified</span>
+                    <span class="admin-detail-value">
+                        {% if user.isVerified %}
+                            <span class="admin-status admin-status-active">Verified</span>
+                            {% if user.verifiedAt %}<small class="admin-detail-sub">{{ user.verifiedAt.format('M j, Y H:i') }}</small>{% endif %}
+                        {% else %}
+                            <span class="admin-status admin-status-pending">Not verified</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Verification method</span>
+                    <span class="admin-detail-value">{{ user.verificationMethod|default('Not set') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Two-factor auth</span>
+                    <span class="admin-detail-value">
+                        {% if user.twoFactorEnabled %}
+                            <span class="admin-status admin-status-active">Enabled</span>
+                        {% else %}
+                            <span class="admin-status admin-status-inactive">Disabled</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Two-factor secret</span>
+                    <span class="admin-detail-value">{{ user.twoFactorSecret is not empty ? 'Set' : 'Not set' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Backup codes</span>
+                    <span class="admin-detail-value">{{ user.backupCodes is not empty ? user.backupCodes|length ~ ' codes' : 'Not set' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Login attempts</span>
+                    <span class="admin-detail-value">{{ user.loginAttempts }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Locked until</span>
+                    <span class="admin-detail-value">{{ user.lockedUntil ? user.lockedUntil.format('M j, Y H:i') : 'Not locked' }}</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="admin-user-card">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-clock"></i></span>
+                <h4>Activity and Dates</h4>
+            </div>
+            <div class="admin-detail-list">
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Created at</span>
+                    <span class="admin-detail-value">{{ user.createdAt ? user.createdAt.format('M j, Y H:i') : '—' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Updated at</span>
+                    <span class="admin-detail-value">{{ user.updatedAt ? user.updatedAt.format('M j, Y H:i') : '—' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Last login at</span>
+                    <span class="admin-detail-value">{{ user.lastLoginAt ? user.lastLoginAt.format('M j, Y H:i') : 'Never' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Last login IP</span>
+                    <span class="admin-detail-value admin-mono">{{ user.lastLoginIp|default('Unknown') }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Deleted at</span>
+                    <span class="admin-detail-value">{{ user.deletedAt ? user.deletedAt.format('M j, Y H:i') : '—' }}</span>
+                </div>
+                <div class="admin-detail-item admin-detail-item-stack">
+                    <span class="admin-detail-label">Last login user agent</span>
+                    <span class="admin-detail-value admin-break">{{ user.lastLoginUserAgent|default('Unknown') }}</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="admin-user-card">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-bell"></i></span>
+                <h4>Notifications</h4>
+            </div>
+            <div class="admin-detail-list">
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Email notifications</span>
+                    <span class="admin-detail-value">
+                        <span class="admin-status {{ user.emailNotifications ? 'admin-status-active' : 'admin-status-inactive' }}">{{ user.emailNotifications ? 'On' : 'Off' }}</span>
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">SMS notifications</span>
+                    <span class="admin-detail-value">
+                        <span class="admin-status {{ user.smsNotifications ? 'admin-status-active' : 'admin-status-inactive' }}">{{ user.smsNotifications ? 'On' : 'Off' }}</span>
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Push notifications</span>
+                    <span class="admin-detail-value">
+                        <span class="admin-status {{ user.pushNotifications ? 'admin-status-active' : 'admin-status-inactive' }}">{{ user.pushNotifications ? 'On' : 'Off' }}</span>
                     </span>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <!-- User Details Grid -->
-        <div class="admin-details-grid">
-            <!-- Basic Information -->
-            <div class="admin-details-section">
-                <h4 class="admin-section-title">Basic Information</h4>
-                <div class="admin-details-list">
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">User ID:</label>
-                        <span class="admin-detail-value">{{ user.id }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Username:</label>
-                        <span class="admin-detail-value">{{ user.username }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Display Name:</label>
-                        <span class="admin-detail-value">{{ user.displayName|default('Not set') }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Email:</label>
-                        <span class="admin-detail-value">{{ user.email }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Role:</label>
-                        <span class="admin-detail-value">
-                            <span class="admin-badge admin-badge-{{ user.role|lower }}">
-                                {{ user.role|replace({'_': ' '})|title }}
-                            </span>
-                        </span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Status:</label>
-                        <span class="admin-detail-value">
-                            <span class="admin-status admin-status-{{ user.status|lower }}">
-                                {{ user.status|title }}
-                            </span>
-                        </span>
-                    </div>
+        <section class="admin-user-card">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-key"></i></span>
+                <h4>Tokens and Password</h4>
+            </div>
+            <div class="admin-detail-list">
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Password</span>
+                    <span class="admin-detail-value">
+                        <span class="admin-status {{ user.passwordHash is not empty ? 'admin-status-active' : 'admin-status-inactive' }}">{{ user.passwordHash is not empty ? 'Set' : 'Not set' }}</span>
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Password salt</span>
+                    <span class="admin-detail-value">{{ user.passwordSalt is not empty ? 'Set' : 'Not set' }}</span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Password reset token</span>
+                    <span class="admin-detail-value">
+                        {{ user.passwordResetToken is not empty ? 'Set' : 'Not set' }}
+                        {% if user.passwordResetExpires %}
+                            <small class="admin-detail-sub">Expires {{ user.passwordResetExpires.format('M j, Y H:i') }}</small>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="admin-detail-item">
+                    <span class="admin-detail-label">Remember token</span>
+                    <span class="admin-detail-value">
+                        {{ user.rememberToken is not empty ? 'Set' : 'Not set' }}
+                        {% if user.rememberExpires %}
+                            <small class="admin-detail-sub">Expires {{ user.rememberExpires.format('M j, Y H:i') }}</small>
+                        {% endif %}
+                    </span>
                 </div>
             </div>
+        </section>
 
-            <!-- Account Information -->
-            <div class="admin-details-section">
-                <h4 class="admin-section-title">Account Information</h4>
-                <div class="admin-details-list">
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Created:</label>
-                        <span class="admin-detail-value">{{ user.createdAt.format('d-m-y')|default('Unknown') }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Updated:</label>
-                        <span class="admin-detail-value">{{ user.updatedAt.format('d-m-y')|default('Never') }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Last Login:</label>
-                        <span class="admin-detail-value">{{ user.lastLoginAt.format('d-m-y')|default('Never') }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Last Login IP:</label>
-                        <span class="admin-detail-value">{{ user.lastLoginIp|default('Unknown') }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Login Attempts:</label>
-                        <span class="admin-detail-value">{{ user.loginAttempts|default(0) }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Locked Until:</label>
-                        <span class="admin-detail-value">{{ user.lockedUntil|default('Not locked') }}</span>
-                    </div>
+        <section class="admin-user-card admin-user-card-wide">
+            <div class="admin-user-card-head">
+                <span class="admin-user-card-icon"><i class="fa fa-code"></i></span>
+                <h4>Permissions and JSON Data</h4>
+            </div>
+            <div class="admin-user-json-grid">
+                <div class="admin-user-json-block">
+                    <span class="admin-user-json-label">Permissions</span>
+                    {% if user.permissions is not empty %}
+                        <div class="admin-pill-list">
+                            {% for permission in user.permissions %}
+                                <span class="admin-user-chip">{{ permission }}</span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="admin-user-empty-value">Not set</p>
+                    {% endif %}
+                </div>
+                <div class="admin-user-json-block">
+                    <span class="admin-user-json-label">Metadata</span>
+                    <pre class="admin-json-block">{{ user.metadata is not empty ? user.metadata|json_encode : 'Not set' }}</pre>
+                </div>
+                <div class="admin-user-json-block">
+                    <span class="admin-user-json-label">Preferences</span>
+                    <pre class="admin-json-block">{{ user.preferences is not empty ? user.preferences|json_encode : 'Not set' }}</pre>
+                </div>
+                <div class="admin-user-json-block">
+                    <span class="admin-user-json-label">Backup codes</span>
+                    <pre class="admin-json-block">{{ user.backupCodes is not empty ? user.backupCodes|json_encode : 'Not set' }}</pre>
                 </div>
             </div>
+        </section>
+    </div>
 
-            <!-- Verification Status -->
-            <div class="admin-details-section">
-                <h4 class="admin-section-title">Verification Status</h4>
-                <div class="admin-details-list">
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Email Verified:</label>
-                        <span class="admin-detail-value">
-                            {% if user.emailVerified %}
-                                <span class="admin-status admin-status-active">Verified</span>
-                                <small>({{ user.emailVerifiedAt.format('d-m-y')|default('Unknown date') }})</small>
-                            {% else %}
-                                <span class="admin-status admin-status-disabled">Not Verified</span>
-                            {% endif %}
-                        </span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Phone Verified:</label>
-                        <span class="admin-detail-value">
-                            {% if user.phoneVerified %}
-                                <span class="admin-status admin-status-active">Verified</span>
-                                <small>({{ user.phoneVerifiedAt.format('d-m-y')|default('Unknown date') }})</small>
-                            {% else %}
-                                <span class="admin-status admin-status-disabled">Not Verified</span>
-                            {% endif %}
-                        </span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Account Verified:</label>
-                        <span class="admin-detail-value">
-                            {% if user.isVerified %}
-                                <span class="admin-status admin-status-active">Verified</span>
-                                <small>({{ user.verifiedAt.format('d-m-y')|default('Unknown date') }})</small>
-                            {% else %}
-                                <span class="admin-status admin-status-disabled">Not Verified</span>
-                            {% endif %}
-                        </span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Two-Factor Auth:</label>
-                        <span class="admin-detail-value">
-                            {% if user.twoFactorEnabled %}
-                                <span class="admin-status admin-status-active">Enabled</span>
-                            {% else %}
-                                <span class="admin-status admin-status-disabled">Disabled</span>
-                            {% endif %}
-                        </span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Personal Information -->
-            <div class="admin-details-section">
-                <h4 class="admin-section-title">Personal Information</h4>
-                <div class="admin-details-list">
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">First Name:</label>
-                        <span class="admin-detail-value">{{ user.firstName|default('Not set') }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Last Name:</label>
-                        <span class="admin-detail-value">{{ user.lastName|default('Not set') }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Phone:</label>
-                        <span class="admin-detail-value">{{ user.phone|default('Not set') }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Timezone:</label>
-                        <span class="admin-detail-value">{{ user.timezone|default('Not set') }}</span>
-                    </div>
-                    <div class="admin-detail-item">
-                        <label class="admin-detail-label">Language:</label>
-                        <span class="admin-detail-value">{{ user.language|default('Not set') }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="admin-actions-bar">
-            <div class="admin-actions-left">
-                <button 
-                    onclick="toggleUserStatus({{ user.id }})" 
-                    class="admin-button admin-button-secondary">
-                    <i class="admin-icon-toggle"></i> Toggle Status
-                </button>
-                <a href="/admin/users/{{ user.id }}/delete" class="admin-button admin-button-danger">
-                    <i class="admin-icon-trash"></i> Delete User
-                </a>
-            </div>
-            <div class="admin-actions-right">
-                <a href="/admin/users/{{ user.id }}/edit" class="admin-button admin-button-primary">
-                    <i class="admin-icon-edit"></i> Edit User
-                </a>
-            </div>
-        </div>
+    <div class="admin-actions-bar">
+        <button onclick="toggleUserStatus({{ user.id }})" class="admin-button admin-button-secondary">
+            <i class="fa fa-toggle-on"></i> Toggle Status
+        </button>
+        <a href="/admin/users/{{ user.id }}/permissions" class="admin-button admin-button-secondary">
+            <i class="fa fa-lock"></i> Permissions
+        </a>
+        <span class="admin-actions-spacer"></span>
+        <a href="/admin/users/{{ user.id }}/delete" class="admin-button admin-button-danger">
+            <i class="fa fa-trash"></i> Delete User
+        </a>
+        <a href="/admin/users/{{ user.id }}/edit" class="admin-button admin-button-primary">
+            <i class="fa fa-pen"></i> Edit User
+        </a>
     </div>
 </div>
+{% endblock %}
 
 {% block scripts %}
 <script>
 function toggleUserStatus(userId) {
-    if (confirm('Are you sure you want to toggle this user\'s status?')) {
-        fetch(`/admin/users/${userId}/toggle`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                alert(data.message);
-                location.reload();
-            } else {
-                alert('Error: ' + data.message);
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('An error occurred while toggling user status');
-        });
+    if (!confirm('Are you sure you want to toggle this user\'s status?')) {
+        return;
     }
+
+    fetch(`/admin/users/${userId}/toggle`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while toggling user status');
+    });
 }
 </script>
-{% endblock %}
 {% endblock %}

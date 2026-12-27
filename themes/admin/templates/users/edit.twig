@@ -5,14 +5,16 @@
 {% block content %}
 <div class="admin-page">
     <div class="admin-page-header">
-        <h2 class="admin-page-title">Edit User</h2>
-        <p class="admin-page-description">Modify user account information</p>
+        <div>
+            <h2 class="admin-page-title">Edit User</h2>
+            <p class="admin-page-description">Modify all account, profile, security, and preference fields</p>
+        </div>
         <div class="admin-page-actions">
             <a href="/admin/users" class="admin-button admin-button-secondary">
-                <i class="admin-icon-arrow-left"></i> Back to Users
+                <i class="fa fa-arrow-left"></i> Back to Users
             </a>
             <a href="/admin/users/{{ user.id }}" class="admin-button admin-button-secondary">
-                <i class="admin-icon-eye"></i> View User
+                <i class="fa fa-eye"></i> View User
             </a>
         </div>
     </div>
@@ -20,128 +22,335 @@
     <div class="admin-form-container">
         {% if error %}
         <div class="admin-alert admin-alert-error">
-            <i class="admin-icon-alert"></i>
+            <i class="fa fa-exclamation-triangle"></i>
             {{ error }}
         </div>
         {% endif %}
 
-        <form method="POST" class="admin-form">
-            <div class="admin-form-row">
-                <div class="admin-form-group">
-                    <label for="username" class="admin-form-label">Username *</label>
-                    <input 
-                        type="text" 
-                        id="username" 
-                        name="username" 
-                        value="{{ data.username|default(user.username) }}"
-                        class="admin-form-input" 
-                        required 
-                        pattern="[a-zA-Z0-9_]{3,20}">
-                    <p class="admin-form-help">Username must be 3-20 characters</p>
-                </div>
+        {% set isVerified = data.is_verified is defined ? (data.is_verified in ['1', 1, 'true', true]) : user.isVerified %}
+        {% set twoFactorEnabled = data.two_factor_enabled is defined ? (data.two_factor_enabled in ['1', 1, 'true', true]) : user.twoFactorEnabled %}
+        {% set emailNotifications = data.email_notifications is defined ? (data.email_notifications in ['1', 1, 'true', true]) : user.emailNotifications %}
+        {% set smsNotifications = data.sms_notifications is defined ? (data.sms_notifications in ['1', 1, 'true', true]) : user.smsNotifications %}
+        {% set pushNotifications = data.push_notifications is defined ? (data.push_notifications in ['1', 1, 'true', true]) : user.pushNotifications %}
 
-                <div class="admin-form-group">
-                    <label for="email" class="admin-form-label">Email Address *</label>
-                    <input 
-                        type="email" 
-                        id="email" 
-                        name="email" 
-                        value="{{ data.email|default(user.email) }}"
-                        class="admin-form-input" 
-                        required>
-                    <p class="admin-form-help">User's email address</p>
-                </div>
-            </div>
+        {% set currentRole = data.role is defined ? data.role : user.role %}
+        {% set currentStatus = data.status is defined ? data.status : user.status %}
+        {% set currentGender = data.gender is defined ? data.gender : user.gender %}
+        {% set currentVisibility = data.profile_visibility is defined ? data.profile_visibility : user.profileVisibility %}
 
-            <div class="admin-form-row">
-                <div class="admin-form-group">
-                    <label for="password" class="admin-form-label">New Password</label>
-                    <input 
-                        type="password" 
-                        id="password" 
-                        name="password" 
-                        class="admin-form-input" 
-                        minlength="8"
-                        placeholder="Leave blank to keep current password">
-                    <p class="admin-form-help">Enter new password or leave blank to keep current</p>
-                </div>
+        {% set backupCodesValue = data.backup_codes is defined ? data.backup_codes : (user.backupCodes is not empty ? user.backupCodes|json_encode : '') %}
 
-                <div class="admin-form-group">
-                    <label for="confirm_password" class="admin-form-label">Confirm New Password</label>
-                    <input 
-                        type="password" 
-                        id="confirm_password" 
-                        name="confirm_password" 
-                        class="admin-form-input"
-                        placeholder="Confirm new password">
-                    <p class="admin-form-help">Re-enter new password to confirm</p>
-                </div>
-            </div>
+        {% set dateOfBirthValue = data.date_of_birth is defined ? data.date_of_birth : (user.dateOfBirth ? user.dateOfBirth.format('Y-m-d') : '') %}
+        {% set emailVerifiedAtValue = data.email_verified_at is defined ? data.email_verified_at : (user.emailVerifiedAt ? user.emailVerifiedAt.format('Y-m-d\\TH:i') : '') %}
+        {% set phoneVerifiedAtValue = data.phone_verified_at is defined ? data.phone_verified_at : (user.phoneVerifiedAt ? user.phoneVerifiedAt.format('Y-m-d\\TH:i') : '') %}
+        {% set verifiedAtValue = data.verified_at is defined ? data.verified_at : (user.verifiedAt ? user.verifiedAt.format('Y-m-d\\TH:i') : '') %}
+        {% set lastLoginAtValue = data.last_login_at is defined ? data.last_login_at : (user.lastLoginAt ? user.lastLoginAt.format('Y-m-d\\TH:i') : '') %}
+        {% set lockedUntilValue = data.locked_until is defined ? data.locked_until : (user.lockedUntil ? user.lockedUntil.format('Y-m-d\\TH:i') : '') %}
 
-            <div class="admin-form-row">
-                <div class="admin-form-group">
-                    <label for="role" class="admin-form-label">Role</label>
-                    <select id="role" name="role" class="admin-form-select">
-                        {% for role_value, role_label in roles %}
-                        <option value="{{ role_value }}" {% if (data.role|default(user.role)) == role_value %}selected{% endif %}>
-                            {{ role_label }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                    <p class="admin-form-help">User's permission level</p>
-                </div>
-
-                <div class="admin-form-group">
-                    <label for="status" class="admin-form-label">Status</label>
-                    <select id="status" name="status" class="admin-form-select">
-                        {% for status_value, status_label in statuses %}
-                        <option value="{{ status_value }}" {% if (data.status|default(user.status)) == status_value %}selected{% endif %}>
-                            {{ status_label }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                    <p class="admin-form-help">Account activation status</p>
-                </div>
-            </div>
-
-            <!-- User Information Display -->
+        <form method="POST" class="admin-form admin-form-wide">
+            <div class="admin-edit-grid">
             <div class="admin-section">
-                <h3 class="admin-section-title">User Information</h3>
-                <div class="admin-info-grid">
-                    <div class="admin-info-item">
-                        <label class="admin-info-label">User ID:</label>
-                        <span class="admin-info-value">{{ user.id }}</span>
+                <h3 class="admin-section-title">Account</h3>
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="username" class="admin-form-label">Username *</label>
+                        <input type="text" id="username" name="username"
+                            value="{{ data.username is defined ? data.username : user.username }}"
+                            class="admin-form-input" required pattern="[a-zA-Z0-9_]{3,20}">
+                        <p class="admin-form-help">3-20 letters, numbers, or underscores.</p>
                     </div>
-                    <div class="admin-info-item">
-                        <label class="admin-info-label">Created:</label>
-                        <span class="admin-info-value">{{ user.createdAt.format('d-m-y')|default('Unknown') }}</span>
+
+                    <div class="admin-form-group">
+                        <label for="email" class="admin-form-label">Email Address *</label>
+                        <input type="email" id="email" name="email"
+                            value="{{ data.email is defined ? data.email : user.email }}"
+                            class="admin-form-input" required>
+                        <p class="admin-form-help">Email address for login and notifications.</p>
                     </div>
-                    <div class="admin-info-item">
-                        <label class="admin-info-label">Last Login:</label>
-                        <span class="admin-info-value">{{ user.lastLoginAt|default('Never') }}</span>
+                </div>
+
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="password" class="admin-form-label">New Password</label>
+                        <input type="password" id="password" name="password"
+                            class="admin-form-input" minlength="8"
+                            placeholder="Leave blank to keep current password">
+                        <p class="admin-form-help">Enter a new password or leave blank.</p>
                     </div>
-                    <div class="admin-info-item">
-                        <label class="admin-info-label">Email Verified:</label>
-                        <span class="admin-info-value">
-                            {% if user.emailVerified %}
-                                <span class="admin-status admin-status-active">Verified</span>
-                            {% else %}
-                                <span class="admin-status admin-status-disabled">Not Verified</span>
-                            {% endif %}
-                        </span>
+
+                    <div class="admin-form-group">
+                        <label for="confirm_password" class="admin-form-label">Confirm New Password</label>
+                        <input type="password" id="confirm_password" name="confirm_password"
+                            class="admin-form-input" placeholder="Confirm new password">
+                        <p class="admin-form-help">Re-enter the new password.</p>
                     </div>
+                </div>
+
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="role" class="admin-form-label">Role</label>
+                        <select id="role" name="role" class="admin-form-select">
+                            {% for role_value, role_label in roles %}
+                            <option value="{{ role_value }}" {% if currentRole == role_value %}selected{% endif %}>{{ role_label }}</option>
+                            {% endfor %}
+                        </select>
+                        <p class="admin-form-help">Permission level for this user.</p>
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="status" class="admin-form-label">Status</label>
+                        <select id="status" name="status" class="admin-form-select">
+                            {% for status_value, status_label in statuses %}
+                            <option value="{{ status_value }}" {% if currentStatus == status_value %}selected{% endif %}>{{ status_label }}</option>
+                            {% endfor %}
+                        </select>
+                        <p class="admin-form-help">Account activation status.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="admin-section">
+                <h3 class="admin-section-title">Profile</h3>
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="first_name" class="admin-form-label">First Name</label>
+                        <input type="text" id="first_name" name="first_name" maxlength="100"
+                            value="{{ data.first_name is defined ? data.first_name : user.firstName }}"
+                            class="admin-form-input">
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="last_name" class="admin-form-label">Last Name</label>
+                        <input type="text" id="last_name" name="last_name" maxlength="100"
+                            value="{{ data.last_name is defined ? data.last_name : user.lastName }}"
+                            class="admin-form-input">
+                    </div>
+                </div>
+
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="full_name" class="admin-form-label">Full Name</label>
+                        <input type="text" id="full_name" name="full_name" maxlength="201"
+                            value="{{ data.full_name is defined ? data.full_name : user.fullName }}"
+                            class="admin-form-input">
+                        <p class="admin-form-help">Leave blank to build it from first and last name.</p>
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="display_name" class="admin-form-label">Display Name</label>
+                        <input type="text" id="display_name" name="display_name" maxlength="100"
+                            value="{{ data.display_name is defined ? data.display_name : user.displayName }}"
+                            class="admin-form-input">
+                    </div>
+                </div>
+
+                <div class="admin-form-group">
+                    <label for="avatar_url" class="admin-form-label">Avatar URL</label>
+                    <input type="text" id="avatar_url" name="avatar_url" maxlength="500"
+                        value="{{ data.avatar_url is defined ? data.avatar_url : user.avatarUrl }}"
+                        class="admin-form-input" placeholder="https://example.com/avatar.jpg">
+                </div>
+
+                <div class="admin-form-group">
+                    <label for="bio" class="admin-form-label">Bio</label>
+                    <textarea id="bio" name="bio" rows="4" class="admin-form-textarea">{{ data.bio is defined ? data.bio : user.bio }}</textarea>
+                </div>
+
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="phone" class="admin-form-label">Phone</label>
+                        <input type="text" id="phone" name="phone" maxlength="20"
+                            value="{{ data.phone is defined ? data.phone : user.phone }}"
+                            class="admin-form-input">
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="date_of_birth" class="admin-form-label">Date of Birth</label>
+                        <input type="date" id="date_of_birth" name="date_of_birth"
+                            value="{{ dateOfBirthValue }}" class="admin-form-input">
+                    </div>
+                </div>
+
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="gender" class="admin-form-label">Gender</label>
+                        <select id="gender" name="gender" class="admin-form-select">
+                            <option value="" {% if currentGender is empty %}selected{% endif %}>Not set</option>
+                            {% for gender_value, gender_label in genders %}
+                            <option value="{{ gender_value }}" {% if currentGender == gender_value %}selected{% endif %}>{{ gender_label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="profile_visibility" class="admin-form-label">Profile Visibility</label>
+                        <select id="profile_visibility" name="profile_visibility" class="admin-form-select">
+                            {% for visibility_value, visibility_label in visibilities %}
+                            <option value="{{ visibility_value }}" {% if currentVisibility == visibility_value %}selected{% endif %}>{{ visibility_label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="timezone" class="admin-form-label">Timezone</label>
+                        <input type="text" id="timezone" name="timezone" maxlength="50"
+                            value="{{ data.timezone is defined ? data.timezone : user.timezone }}"
+                            class="admin-form-input" placeholder="UTC">
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="language" class="admin-form-label">Language</label>
+                        <input type="text" id="language" name="language" maxlength="10"
+                            value="{{ data.language is defined ? data.language : user.language }}"
+                            class="admin-form-input" placeholder="en">
+                    </div>
+                </div>
+
+                <div class="admin-form-group">
+                    <label for="country" class="admin-form-label">Country</label>
+                    <input type="text" id="country" name="country" maxlength="2"
+                        value="{{ data.country is defined ? data.country : user.country }}"
+                        class="admin-form-input" placeholder="US">
+                    <p class="admin-form-help">Two-letter country code.</p>
+                </div>
+            </div>
+
+            <div class="admin-section">
+                <h3 class="admin-section-title">Verification and Security</h3>
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="email_verified_at" class="admin-form-label">Email Verified At</label>
+                        <input type="datetime-local" id="email_verified_at" name="email_verified_at"
+                            value="{{ emailVerifiedAtValue }}" class="admin-form-input">
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="phone_verified_at" class="admin-form-label">Phone Verified At</label>
+                        <input type="datetime-local" id="phone_verified_at" name="phone_verified_at"
+                            value="{{ phoneVerifiedAtValue }}" class="admin-form-input">
+                    </div>
+                </div>
+
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="verified_at" class="admin-form-label">Account Verified At</label>
+                        <input type="datetime-local" id="verified_at" name="verified_at"
+                            value="{{ verifiedAtValue }}" class="admin-form-input">
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="verification_method" class="admin-form-label">Verification Method</label>
+                        <input type="text" id="verification_method" name="verification_method" maxlength="50"
+                            value="{{ data.verification_method is defined ? data.verification_method : user.verificationMethod }}"
+                            class="admin-form-input" placeholder="email">
+                    </div>
+                </div>
+
+                <div class="admin-form-group">
+                    <label class="admin-form-label" for="is_verified">
+                        <input type="hidden" name="is_verified" value="0">
+                        <input type="checkbox" id="is_verified" name="is_verified" value="1" class="admin-form-checkbox" {% if isVerified %}checked{% endif %}>
+                        Account is verified
+                    </label>
+                </div>
+
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label class="admin-form-label" for="two_factor_enabled">
+                            <input type="hidden" name="two_factor_enabled" value="0">
+                            <input type="checkbox" id="two_factor_enabled" name="two_factor_enabled" value="1" class="admin-form-checkbox" {% if twoFactorEnabled %}checked{% endif %}>
+                            Two-factor authentication enabled
+                        </label>
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="two_factor_secret" class="admin-form-label">Two-Factor Secret</label>
+                        <input type="text" id="two_factor_secret" name="two_factor_secret" maxlength="255"
+                            value="{{ data.two_factor_secret is defined ? data.two_factor_secret : user.twoFactorSecret }}"
+                            class="admin-form-input">
+                    </div>
+                </div>
+
+                <div class="admin-form-group">
+                    <label for="backup_codes" class="admin-form-label">Backup Codes (JSON)</label>
+                    <textarea id="backup_codes" name="backup_codes" rows="2" class="admin-form-textarea">{{ backupCodesValue }}</textarea>
+                    <p class="admin-form-help">Example: ["ABC12345", "DEF67890"]</p>
+                </div>
+
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="last_login_at" class="admin-form-label">Last Login At</label>
+                        <input type="datetime-local" id="last_login_at" name="last_login_at"
+                            value="{{ lastLoginAtValue }}" class="admin-form-input">
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="login_attempts" class="admin-form-label">Login Attempts</label>
+                        <input type="number" id="login_attempts" name="login_attempts" min="0"
+                            value="{{ data.login_attempts is defined ? data.login_attempts : user.loginAttempts }}"
+                            class="admin-form-input">
+                    </div>
+                </div>
+
+                <div class="admin-form-row">
+                    <div class="admin-form-group">
+                        <label for="last_login_ip" class="admin-form-label">Last Login IP</label>
+                        <input type="text" id="last_login_ip" name="last_login_ip" maxlength="45"
+                            value="{{ data.last_login_ip is defined ? data.last_login_ip : user.lastLoginIp }}"
+                            class="admin-form-input">
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="locked_until" class="admin-form-label">Locked Until</label>
+                        <input type="datetime-local" id="locked_until" name="locked_until"
+                            value="{{ lockedUntilValue }}" class="admin-form-input">
+                    </div>
+                </div>
+
+                <div class="admin-form-group">
+                    <label for="last_login_user_agent" class="admin-form-label">Last Login User Agent</label>
+                    <textarea id="last_login_user_agent" name="last_login_user_agent" rows="2" class="admin-form-textarea">{{ data.last_login_user_agent is defined ? data.last_login_user_agent : user.lastLoginUserAgent }}</textarea>
+                </div>
+            </div>
+
+            <div class="admin-section">
+                <h3 class="admin-section-title">Notifications</h3>
+                <div class="admin-form-group">
+                    <label class="admin-form-label" for="email_notifications">
+                        <input type="hidden" name="email_notifications" value="0">
+                        <input type="checkbox" id="email_notifications" name="email_notifications" value="1" class="admin-form-checkbox" {% if emailNotifications %}checked{% endif %}>
+                        Email notifications
+                    </label>
+                </div>
+                <div class="admin-form-group">
+                    <label class="admin-form-label" for="sms_notifications">
+                        <input type="hidden" name="sms_notifications" value="0">
+                        <input type="checkbox" id="sms_notifications" name="sms_notifications" value="1" class="admin-form-checkbox" {% if smsNotifications %}checked{% endif %}>
+                        SMS notifications
+                    </label>
+                </div>
+                <div class="admin-form-group">
+                    <label class="admin-form-label" for="push_notifications">
+                        <input type="hidden" name="push_notifications" value="0">
+                        <input type="checkbox" id="push_notifications" name="push_notifications" value="1" class="admin-form-checkbox" {% if pushNotifications %}checked{% endif %}>
+                        Push notifications
+                    </label>
                 </div>
             </div>
 
             <div class="admin-form-actions">
                 <button type="submit" class="admin-button admin-button-primary">
-                    <i class="admin-icon-save"></i> Update User
+                    <i class="fa fa-save"></i> Update User
                 </button>
                 <a href="/admin/users" class="admin-button admin-button-secondary">Cancel</a>
+            </div>
             </div>
         </form>
     </div>
 </div>
+{% endblock %}
 
 {% block scripts %}
 <script>
@@ -149,29 +358,25 @@ document.addEventListener('DOMContentLoaded', function() {
     const form = document.querySelector('.admin-form');
     const password = document.getElementById('password');
     const confirmPassword = document.getElementById('confirm_password');
-    
-    form.addEventListener('submit', function(e) {
-        // Only validate passwords if a new password is being set
-        if (password.value) {
-            if (password.value !== confirmPassword.value) {
-                e.preventDefault();
-                alert('Passwords do not match!');
-                confirmPassword.focus();
-                return false;
-            }
+
+    if (!form || !password || !confirmPassword) {
+        return;
+    }
+
+    password.addEventListener('input', function() {
+        confirmPassword.required = this.value.length > 0;
+        if (!this.value) {
+            confirmPassword.value = '';
         }
     });
-    
-    // Toggle password confirmation visibility based on password field
-    password.addEventListener('input', function() {
-        if (this.value) {
-            confirmPassword.required = true;
-        } else {
-            confirmPassword.required = false;
-            confirmPassword.value = '';
+
+    form.addEventListener('submit', function(e) {
+        if (password.value && password.value !== confirmPassword.value) {
+            e.preventDefault();
+            alert('Passwords do not match!');
+            confirmPassword.focus();
         }
     });
 });
 </script>
-{% endblock %}
 {% endblock %}

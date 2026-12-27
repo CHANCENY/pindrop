@@ -73,7 +73,7 @@ settings:
     type: color
     label: Primary Color
     description: Main theme color
-    default: '#007bff'
+    default: '#0f766e'
   
   dark_mode:
     type: boolean
@@ -95,14 +95,14 @@ settings:
 
 # Theme variables (CSS variables)
 variables:
-  primary_color: '#007bff'
-  secondary_color: '#6c757d'
-  success_color: '#28a745'
-  danger_color: '#dc3545'
-  warning_color: '#ffc107'
-  info_color: '#17a2b8'
-  light_color: '#f8f9fa'
-  dark_color: '#343a40'
+  primary_color: '#0f766e'
+  secondary_color: '#52657a'
+  success_color: '#15803d'
+  danger_color: '#b42318'
+  warning_color: '#b45309'
+  info_color: '#0f766e'
+  light_color: '#f3f6f9'
+  dark_color: '#14283d'
   font_family: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif'
   font_size: '14px'
   border_radius: '4px'

@@ -122,7 +122,7 @@
 
 .auth-login {
     font-size: 0.875rem;
-    color: #6b7280;
+    color: #607086;
 }
 
 .auth-login .admin-link-primary {
@@ -149,7 +149,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const valid = /^[a-zA-Z0-9_]{3,50}$/.test(value);
         
         if (value.length > 0 && !valid) {
-            this.style.borderColor = '#ef4444';
+            this.style.borderColor = '#b42318';
         } else {
             this.style.borderColor = '';
         }
@@ -158,9 +158,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Password confirmation validation
     passwordConfirm.addEventListener('input', function() {
         if (this.value !== password.value) {
-            this.style.borderColor = '#ef4444';
+            this.style.borderColor = '#b42318';
         } else {
-            this.style.borderColor = '#10b981';
+            this.style.borderColor = '#15803d';
         }
     });
     
