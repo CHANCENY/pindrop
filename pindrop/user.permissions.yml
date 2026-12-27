@@ -57,6 +57,12 @@ super_admin:
   can_use_two_factor:
     title: 'Can use two-factor authentication'
     description: 'Allow user to enable and manage two-factor authentication for their account.'
+  can_manage_system_cache:
+    title: 'Can use cache service'
+    description: 'Allow users to access cache system'
+  db.system.read_write:
+    title: 'System database read/write'
+    description: 'Allow super admin users to read and write to system database tables.'
 
 admin:
   can_access_admin_panel:
@@ -95,6 +101,12 @@ admin:
   can_use_two_factor:
     title: 'Can use two-factor authentication'
     description: 'Allow user to enable and manage two-factor authentication for their account.'
+  can_manage_system_cache:
+    title: 'Can use cache service'
+    description: 'Allow users to access cache system'
+  db.system.read_write:
+    title: 'System database read/write'
+    description: 'Allow admin users to read and write to system database tables.'
 
 moderator:
   can_access_admin_panel:
@@ -118,6 +130,12 @@ moderator:
   can_use_two_factor:
     title: 'Can use two-factor authentication'
     description: 'Allow user to enable and manage two-factor authentication for their account.'
+  can_manage_system_cache:
+    title: 'Can use cache service'
+    description: 'Allow users to access cache system'
+  db.system.read_write:
+    title: 'System database read/write'
+    description: 'Allow moderator users to read and write to system database tables.'
 
 user:
   can_access_internal_api:
@@ -141,6 +159,12 @@ user:
   can_use_two_factor:
     title: 'Can use two-factor authentication'
     description: 'Allow user to enable and manage two-factor authentication for their account.'
+  can_manage_system_cache:
+    title: 'Can use cache service'
+    description: 'Allow users to access cache system'
+  db.system.read_write:
+    title: 'System database read/write'
+    description: 'Allow authenticated users to read and write to system database tables.'
 
 anonymous:
   can_view_public_content:
@@ -152,3 +176,6 @@ anonymous:
   can_request_password_reset:
     title: 'Can request password reset'
     description: 'Allow anonymous visitors to request a password reset email.'
+  db.system.read_write:
+    title: 'System database Read/write'
+    description: 'Allow any users to access system'

@@ -1235,24 +1235,6 @@ Generated: " . date('Y-m-d H:i:s') . "
      */
     public function login(Request $request, string $route_name, array $options): Response|RedirectResponse
     {
-
-        // Lets attempt to look for override in settings.
-        $loginRoute = \getAppContainer()->get('site.settings')->getSetting('user.admin.settings')?->get('login_page') ?? "";
-        if ($loginRoute) {
-            $loginRoute = substr($loginRoute, strrpos($loginRoute, '(', ) + 1, strlen($loginRoute));
-            $loginRoute = trim($loginRoute, ")");
-            /**@var RouteManager $routeProvider**/
-            $loginRouteArray = RouteManager::getRoute($loginRoute);
-            if (!empty($loginRouteArray)) {
-                $controller = $loginRouteArray['controller'];
-                $method = $loginRouteArray['options']['controller_method'] ?? null;
-
-                if (!empty($method) && !empty($controller)) {
-                    return \buildControllerResponse($controller, $method, $request, $route_name, $options);
-                }
-            }
-        }
-
         $state = new FormState();
         if ($request->isMethod(Request::METHOD_POST)) {
             $state->setSubmittedValues($request->request->all());
@@ -1274,10 +1256,10 @@ Generated: " . date('Y-m-d H:i:s') . "
 
         $form_markup = null;
         if (is_array($form)) {
-           $array_form = array_merge($array_form, $form);
-           $form = $form['_form'];
+            $array_form = array_merge($array_form, $form);
+            $form = $form['_form'];
         }
-        
+
         if ($form instanceof Form && is_callable($customRenderer)) {
             $form_markup = $form->create($state->getValues(), $customRenderer);
         } elseif ($form instanceof Form) {
@@ -1286,12 +1268,30 @@ Generated: " . date('Y-m-d H:i:s') . "
             });
         }
 
-        if ($form instanceof RedirectResponse || $form instanceof Response){
+        if ($form instanceof RedirectResponse || $form instanceof Response) {
             return $form;
         }
 
         $form_markup = new Markup($form_markup, 'utf-8');
         $array_form['_form'] = $form_markup;
+
+        // Lets attempt to look for override in settings.
+        $loginRoute = \getAppContainer()->get('site.settings')->getSetting('user.admin.settings')?->get('login_page') ?? "";
+        if ($loginRoute) {
+            $loginRoute = substr($loginRoute, strrpos($loginRoute, '(', ) + 1, strlen($loginRoute));
+            $loginRoute = trim($loginRoute, ")");
+            /**@var RouteManager $routeProvider**/
+            $loginRouteArray = RouteManager::getRoute($loginRoute);
+            if (!empty($loginRouteArray)) {
+                $controller = $loginRouteArray['controller'];
+                $method = $loginRouteArray['options']['controller_method'] ?? null;
+                $options['auth'] = $array_form;
+
+                if (!empty($method) && !empty($controller)) {
+                    return \buildControllerResponse($controller, $method, $request, $route_name, $options);
+                }
+            }
+        }
 
         return $this->renderTwig('admin/auth/login.twig', [
             ...$array_form,

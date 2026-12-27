@@ -155,7 +155,7 @@ class DatabasePermissionGuard
             return;
         }
 
-        if ($this->userResolver->getCurrentUser()->hasPermission('db.system.read')) {
+        if ($this->userResolver->getCurrentUser()->hasPermission('db.system.read_write')) {
             return;
         }
 
