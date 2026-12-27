@@ -575,16 +575,20 @@
 
   function parseConfig(parent) {
     const noscript = parent.querySelector("noscript");
-    const defaults = { allowedTypes: [], maxSize: 10 * 1024 * 1024, multiple: false };
+    const defaults = { allowedTypes: [], maxSize: 10 * 1024 * 1024, multiple: false, imageStyle: null };
     if (!noscript) return defaults;
 
+    // Read the config, then remove the noscript so its JSON is not left in the DOM.
+    const raw = noscript.textContent.trim();
+    noscript.remove();
+
     try {
-      const raw = noscript.textContent.trim();
       const parsed = JSON.parse(raw);
       return {
         allowedTypes: Array.isArray(parsed.allowedTypes) ? parsed.allowedTypes : defaults.allowedTypes,
         maxSize:      typeof parsed.maxSize === "number"  ? parsed.maxSize      : defaults.maxSize,
         multiple:     typeof parsed.multiple === "boolean"? parsed.multiple     : defaults.multiple,
+        imageStyle:   typeof parsed.imageStyle === "string" ? parsed.imageStyle : (typeof parsed.image_style === "string" ? parsed.image_style : defaults.imageStyle),
       };
     } catch (e) {
       console.warn("[ChunkUploader] Could not parse noscript config:", e);

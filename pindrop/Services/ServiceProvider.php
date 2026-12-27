@@ -8,6 +8,7 @@ use DI\Container;
 use DI\ContainerBuilder;
 use Simp\Pindrop\Caching\Cache;
 use Simp\Pindrop\Caching\CacheServiceProvider;
+use Simp\Pindrop\Config\ConfigManagerServiceProvider;
 use Simp\Pindrop\Logger\LoggerServiceProvider;
 use Simp\Pindrop\Mail\MailServiceProvider;
 use Simp\Pindrop\Mysql\SchemaServiceProvider;
@@ -38,6 +39,7 @@ class ServiceProvider
         $envProvider = EnvServiceProvider::getInstance();
         $this->providers[] = $envProvider;
         $this->providers[] = new ConfigServiceProvider($envProvider);
+        $this->providers[] = new ConfigManagerServiceProvider($envProvider);
         $this->providers[] = new WhoopsServiceProvider($envProvider);
         $this->providers[] = new MenuServiceProvider($envProvider);
         $this->providers[] = new LoggerServiceProvider($envProvider);
@@ -111,6 +113,8 @@ class ServiceProvider
             if ($provider instanceof EnvServiceProvider) {
                 $provider->configureContainer($builder);
             } elseif ($provider instanceof ConfigServiceProvider) {
+                $provider->configureContainer($builder);
+            } elseif ($provider instanceof ConfigManagerServiceProvider) {
                 $provider->configureContainer($builder);
             } elseif ($provider instanceof WhoopsServiceProvider) {
                 $provider->configureContainer($builder);
@@ -327,6 +331,7 @@ class ServiceProvider
         return [
             'env' => EnvServiceProvider::class,
             'config' => ConfigServiceProvider::class,
+            'config.manager' => ConfigManagerServiceProvider::class,
             'logger' => LoggerServiceProvider::class,
             'filesystem' => FileSystemServiceProvider::class,
             'mail' => MailServiceProvider::class,

@@ -1939,7 +1939,6 @@ Generated: " . date('Y-m-d H:i:s') . "
             ]);
 
         } catch (\Exception $e) {
-            dd($e);
             // Log error and show user-friendly message
             if ($container->has('logger')) {
                 $container->get('logger')->error('Error managing user permissions: ' . $e->getMessage());

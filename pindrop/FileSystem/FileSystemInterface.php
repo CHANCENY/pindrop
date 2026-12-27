@@ -103,7 +103,7 @@ interface FileSystemInterface
     public function validateUpload(array $file, array $allowedTypes = [], ?int $maxSize = null): array;
 
     /**
-     * Get public URL for a file
+     * Get public URL for a file. If a style name is given and its derivative exists, return the derivative URL.
      */
-    public function getPublicUrl(string $uri): string;
+    public function getPublicUrl(string $uri, ?string $style = null): string;
 }

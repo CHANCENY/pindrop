@@ -22,7 +22,7 @@ import "../tagify-4.36.0/dist/tagify.js";
 import "../flatpickr/flatpickr.min.js";
 import { initFileInputs } from "./upload.js";
 import "./admin.js";
-import {MediaImageLibrary} from "./media.js";
+import { MediaImageLibrary } from "./media.js";
 
 class Behaviour {
   /**
@@ -67,7 +67,15 @@ class Behaviour {
     const autocomplete = this.context.querySelectorAll("[autocomplete='true']");
     if (autocomplete.length > 0) {
       const settings = Array.from(autocomplete).map((element) => {
-        const object = JSON.parse(element.textContent);
+        const raw = element.textContent;
+        element.remove();
+        let object;
+        try {
+          object = JSON.parse(raw);
+        } catch (e) {
+          console.warn("[Behaviour] Could not parse autocomplete config:", e);
+          return null;
+        }
         if (object?.fieldId && object?.source && object?.name) {
           const autoObj = {
             fieldId: object.fieldId,
@@ -106,7 +114,15 @@ class Behaviour {
     const tags = this.context.querySelectorAll("[tags='true']");
     if (tags.length > 0) {
       const tagSettings = Array.from(tags).map((element) => {
-        const object = JSON.parse(element.textContent);
+        const raw = element.textContent;
+        element.remove();
+        let object;
+        try {
+          object = JSON.parse(raw);
+        } catch (e) {
+          console.warn("[Behaviour] Could not parse tags config:", e);
+          return null;
+        }
         if (object?.id && object?.options?.whitelist) {
           const obj = {
             id: object.id,
@@ -118,7 +134,6 @@ class Behaviour {
       });
 
       tagSettings.forEach((setting) => {
-        console.log(setting);
         if (setting !== null) {
           const element = this.context.querySelector("#" + setting.id);
           if (element) {
@@ -135,16 +150,21 @@ class Behaviour {
     // init the ckeditor
     const ckEditorTextarea = this.context.querySelectorAll("textarea.editor");
     if (ckEditorTextarea) {
+      window.editors = window.editors || {};
+
       ckEditorTextarea.forEach((element) => {
         this.initCkEditor(element)
           .then((editor) => {
-            window.editor = editor;
-            window.editors[element?.id] = editor;
+            const id = element?.id;
+            if (id) {
+              window.editors[id] = editor;
+            }
           })
           .catch((error) => {
             console.error(error);
           });
       });
+
     }
 
     // init date fields
@@ -222,7 +242,7 @@ class Behaviour {
     initFileInputs();
     this.scanModalLinks();
 
-     AdminTheme.init();
+    AdminTheme.init();
   }
 
   initCkEditor(element) {
@@ -428,10 +448,10 @@ class Behaviour {
   `;
 
     const attributes = options?.options || [];
-    attributes.forEach((value)=>{
-       const name = Object.keys(value)[0];
-       const v = Object.values(value)[0];
-       modal.setAttribute(name, v);
+    attributes.forEach((value) => {
+      const name = Object.keys(value)[0];
+      const v = Object.values(value)[0];
+      modal.setAttribute(name, v);
     })
 
     document.body.appendChild(overlay);

@@ -46,6 +46,8 @@ class Events
 
     public const string FILE_MOVED   = "file.moved";
 
+    public const string FILE_PUBLIC_URI = "file.public.uri";
+
     public const string STREAM_WRAPPER = "stream.wrapper";
 
 }

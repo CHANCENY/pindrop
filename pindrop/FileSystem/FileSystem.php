@@ -432,7 +432,7 @@ class FileSystem implements FileSystemInterface
         ];
     }
 
-    public function getPublicUrl(string $uri): string
+    public function getPublicUrl(string $uri, ?string $style = null): string
     {
         $scheme = $this->scheme($uri);
 
@@ -448,6 +448,22 @@ class FileSystem implements FileSystemInterface
             return $uri;
         }
 
+        $results = \appEvents()->invokeEvents(Events::FILE_PUBLIC_URI,['uri'=>$uri,'style'=>$style]);
+        if (is_string($results['uri'] ?? null) && $results['uri'] !== ''){
+            $uri = $results['uri'];
+        }
+
+        // Recompute the scheme/base URL in case a subscriber changed the URI
+        // (for example, to a derivative that uses another stream wrapper).
+        $newScheme = $this->scheme($uri);
+        if ($newScheme !== null && $newScheme !== $scheme) {
+            $scheme = $newScheme;
+            $baseUrl = $this->wrappers[$scheme]['base_url']
+                ?? ($scheme === 'public' ? ($_ENV['PUBLIC_WEB_FILE_ROOT'] ?? null) : null);
+            if ($baseUrl === null) {
+                return $uri;
+            }
+        }
         return rtrim($baseUrl, '/') . '/' . ltrim(substr($uri, strlen($scheme) + 3), '/');
     }
 

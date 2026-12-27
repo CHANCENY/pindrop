@@ -22,7 +22,7 @@ class ImageProcessor
      */
     public function __construct(?string $ffmpeg_dir = null, int $timeout = 120)
     {
-        $this->ffmpeg  = $this->locate('ffmpeg', $ffmpeg_dir);
+        $this->ffmpeg = $this->locate('ffmpeg', $ffmpeg_dir);
         $this->ffprobe = $this->locate('ffprobe', $ffmpeg_dir);
         $this->positive(['timeout' => $timeout]);
         $this->timeout = $timeout;
@@ -63,7 +63,13 @@ class ImageProcessor
     public function probe(string $input): array
     {
         $out = $this->run([
-            $this->ffprobe, '-v', 'error', '-show_format', '-show_streams', '-of', 'json',
+            $this->ffprobe,
+            '-v',
+            'error',
+            '-show_format',
+            '-show_streams',
+            '-of',
+            'json',
             ...$this->inputArgs($input),
         ])['stdout'];
 
@@ -78,13 +84,13 @@ class ImageProcessor
                 continue;
             }
             return [
-                'width'        => (int) ($s['width'] ?? 0),
-                'height'       => (int) ($s['height'] ?? 0),
-                'codec'        => $s['codec_name'] ?? null,
+                'width' => (int) ($s['width'] ?? 0),
+                'height' => (int) ($s['height'] ?? 0),
+                'codec' => $s['codec_name'] ?? null,
                 'pixel_format' => $s['pix_fmt'] ?? null,
-                'frames'       => isset($s['nb_frames']) ? (int) $s['nb_frames'] : null,
-                'size'         => (int) ($data['format']['size'] ?? 0),
-                'tags'         => ($data['format']['tags'] ?? []) + ($s['tags'] ?? []),
+                'frames' => isset($s['nb_frames']) ? (int) $s['nb_frames'] : null,
+                'size' => (int) ($data['format']['size'] ?? 0),
+                'tags' => ($data['format']['tags'] ?? []) + ($s['tags'] ?? []),
             ];
         }
         throw new RuntimeException("No image stream found in: $input");
@@ -116,9 +122,18 @@ class ImageProcessor
         // A readable header is not enough: decode one frame.
         try {
             $this->run([
-                $this->ffmpeg, '-hide_banner', '-nostdin', '-v', 'error', '-xerror',
+                $this->ffmpeg,
+                '-hide_banner',
+                '-nostdin',
+                '-v',
+                'error',
+                '-xerror',
                 ...$this->inputArgs($input),
-                '-frames:v', '1', '-f', 'null', '-',
+                '-frames:v',
+                '1',
+                '-f',
+                'null',
+                '-',
             ]);
         } catch (RuntimeException) {
             return false;
@@ -150,7 +165,7 @@ class ImageProcessor
     /** Resize. Give one side to keep the aspect ratio. */
     public function resize(string $input, string $output, ?int $width = null, ?int $height = null): string
     {
-        $this->positive(array_filter(['width' => $width, 'height' => $height], fn ($v) => $v !== null));
+        $this->positive(array_filter(['width' => $width, 'height' => $height], fn($v) => $v !== null));
         if ($width === null && $height === null) {
             throw new InvalidArgumentException('Width or height is required.');
         }
@@ -164,16 +179,22 @@ class ImageProcessor
     public function fit(string $input, string $output, int $maxW, int $maxH): string
     {
         $this->positive(['max width' => $maxW, 'max height' => $maxH]);
-        return $this->filter($input, $output,
-            "scale='min($maxW,iw)':'min($maxH,ih)':force_original_aspect_ratio=decrease:flags=lanczos");
+        return $this->filter(
+            $input,
+            $output,
+            "scale='min($maxW,iw)':'min($maxH,ih)':force_original_aspect_ratio=decrease:flags=lanczos"
+        );
     }
 
     /** Fill the box exactly, cropping the overflow from the centre. */
     public function thumbnail(string $input, string $output, int $width, int $height): string
     {
         $this->positive(['width' => $width, 'height' => $height]);
-        return $this->filter($input, $output,
-            "scale=$width:$height:force_original_aspect_ratio=increase:flags=lanczos,crop=$width:$height");
+        return $this->filter(
+            $input,
+            $output,
+            "scale=$width:$height:force_original_aspect_ratio=increase:flags=lanczos,crop=$width:$height"
+        );
     }
 
     /** Fit inside an exact canvas and fill the rest with a colour. */
@@ -182,9 +203,12 @@ class ImageProcessor
         $this->positive(['width' => $width, 'height' => $height]);
         $c = $this->color($color);
 
-        return $this->filter($input, $output,
+        return $this->filter(
+            $input,
+            $output,
             "scale=$width:$height:force_original_aspect_ratio=decrease,format=rgba,"
-            . "pad=$width:$height:(ow-iw)/2:(oh-ih)/2:color=$c");
+            . "pad=$width:$height:(ow-iw)/2:(oh-ih)/2:color=$c"
+        );
     }
 
     public function border(string $input, string $output, int $size, string $color = 'black'): string
@@ -218,10 +242,10 @@ class ImageProcessor
         $rad = $this->num($turn) . '*PI/180';
 
         $vf = match ($turn) {
-            0.0     => '',
-            90.0    => 'transpose=clock',
-            180.0   => 'hflip,vflip',
-            270.0   => 'transpose=cclock',
+            0.0 => '',
+            90.0 => 'transpose=clock',
+            180.0 => 'hflip,vflip',
+            270.0 => 'transpose=cclock',
             default => "format=rgba,rotate=$rad:ow=rotw($rad):oh=roth($rad):c=$c",
         };
 
@@ -247,8 +271,11 @@ class ImageProcessor
 
     public function sepia(string $input, string $output): string
     {
-        return $this->filter($input, $output,
-            'format=rgba,colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131');
+        return $this->filter(
+            $input,
+            $output,
+            'format=rgba,colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131'
+        );
     }
 
     public function invert(string $input, string $output): string
@@ -272,7 +299,10 @@ class ImageProcessor
 
         return $this->filter($input, $output, sprintf(
             'eq=brightness=%F:contrast=%F:saturation=%F:gamma=%F',
-            $brightness, $contrast, $saturation, $gamma
+            $brightness,
+            $contrast,
+            $saturation,
+            $gamma
         ));
     }
 
@@ -349,8 +379,11 @@ class ImageProcessor
 
         $c = $this->color($color);
 
-        return $this->filter($input, $output,
-            "format=rgba,colorkey=$c:{$this->num($similarity)}:{$this->num($blend)}");
+        return $this->filter(
+            $input,
+            $output,
+            "format=rgba,colorkey=$c:{$this->num($similarity)}:{$this->num($blend)}"
+        );
     }
 
     /** Escape hatch for any other filter. NEVER pass user input here. */
@@ -503,15 +536,15 @@ class ImageProcessor
         $graph .= $labels . 'concat=n=' . count($inputs) . ':v=1:a=0';
 
         $encode = match ($ext) {
-            'gif'  => ['-loop', '0'],
+            'gif' => ['-loop', '0'],
             'webp' => ['-c:v', 'libwebp', '-loop', '0'],
             'apng' => ['-f', 'apng', '-plays', '0'],
-            'mp4'  => ['-c:v', 'libx264', '-movflags', '+faststart'],
+            'mp4' => ['-c:v', 'libx264', '-movflags', '+faststart'],
             default => throw new InvalidArgumentException('Use gif, webp, apng or mp4.'),
         };
         $graph .= match ($ext) {
-            'gif'   => ',split[a][b];[a]palettegen[p];[b][p]paletteuse',
-            'mp4'   => ',pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p',
+            'gif' => ',split[a][b];[a]palettegen[p];[b][p]paletteuse',
+            'mp4' => ',pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p',
             default => '',
         };
 
@@ -530,8 +563,12 @@ class ImageProcessor
         $this->between('position in seconds', $second, 0, PHP_INT_MAX);
 
         return $this->write([
-            '-ss', $this->num($second), ...$this->inputArgs($input),
-            '-frames:v', '1', ...$this->encoder($this->extension($output), null),
+            '-ss',
+            $this->num($second),
+            ...$this->inputArgs($input),
+            '-frames:v',
+            '1',
+            ...$this->encoder($this->extension($output), null),
         ], [$input], $output);
     }
 
@@ -565,13 +602,20 @@ class ImageProcessor
 
         try {
             $this->run([
-                $this->ffmpeg, '-hide_banner', '-nostdin', '-v', 'error', '-y',
-                ...$this->inputArgs($input), ...$vf, $pattern,
+                $this->ffmpeg,
+                '-hide_banner',
+                '-nostdin',
+                '-v',
+                'error',
+                '-y',
+                ...$this->inputArgs($input),
+                ...$vf,
+                $pattern,
             ]);
         } catch (\Throwable $e) {
             // Remove partial frames, and the directory if this call made it.
             array_map('unlink', array_map(
-                fn ($f) => $real . DIRECTORY_SEPARATOR . $f,
+                fn($f) => $real . DIRECTORY_SEPARATOR . $f,
                 preg_grep('/^frame_\d+\./', scandir($real))
             ));
             if ($created) {
@@ -582,10 +626,10 @@ class ImageProcessor
 
         $files = array_filter(
             scandir($directory),
-            fn ($f) => preg_match('/^frame_\d+\.' . $format . '$/', $f)
+            fn($f) => preg_match('/^frame_\d+\.' . $format . '$/', $f)
         );
 
-        return array_values(array_map(fn ($f) => $directory . DIRECTORY_SEPARATOR . $f, $files));
+        return array_values(array_map(fn($f) => $directory . DIRECTORY_SEPARATOR . $f, $files));
     }
 
     /** Contact sheet of frames sampled from a video or animation. */
@@ -601,8 +645,11 @@ class ImageProcessor
 
         return $this->write([
             ...$this->inputArgs($input),
-            '-vf', "fps={$this->num($fps)},scale=$tileWidth:-2,tile={$columns}x{$rows}",
-            '-frames:v', '1', ...$this->encoder($this->extension($output), null),
+            '-vf',
+            "fps={$this->num($fps)},scale=$tileWidth:-2,tile={$columns}x{$rows}",
+            '-frames:v',
+            '1',
+            ...$this->encoder($this->extension($output), null),
         ], [$input], $output);
     }
 
@@ -617,11 +664,18 @@ class ImageProcessor
         ['width' => $w, 'height' => $h] = $this->decodedSize($first);
 
         $log = $this->run([
-            $this->ffmpeg, '-hide_banner', '-nostdin',
+            $this->ffmpeg,
+            '-hide_banner',
+            '-nostdin',
             ...$this->inputArgs($first),
             ...$this->inputArgs($second),
-            '-filter_complex', "[0:v]format=gbrp[a];[1:v]scale=$w:$h,format=gbrp[b];[a][b]ssim",
-            '-frames:v', '1', '-f', 'null', '-',
+            '-filter_complex',
+            "[0:v]format=gbrp[a];[1:v]scale=$w:$h,format=gbrp[b];[a][b]ssim",
+            '-frames:v',
+            '1',
+            '-f',
+            'null',
+            '-',
         ])['stderr'];
 
         if (!preg_match('/All:([0-9.]+)/', $log, $m)) {
@@ -640,7 +694,17 @@ class ImageProcessor
     protected function decodedSize(string $input): array
     {
         $log = $this->run([
-            $this->ffmpeg, '-hide_banner', '-nostdin', ...$this->inputArgs($input), '-vf', 'showinfo', '-frames:v', '1', '-f', 'null', '-',
+            $this->ffmpeg,
+            '-hide_banner',
+            '-nostdin',
+            ...$this->inputArgs($input),
+            '-vf',
+            'showinfo',
+            '-frames:v',
+            '1',
+            '-f',
+            'null',
+            '-',
         ])['stderr'];
 
         if (!preg_match('/ s:(\d+)x(\d+) /', $log, $m)) {
@@ -689,8 +753,12 @@ class ImageProcessor
 
         return $this->write([
             ...$args,
-            '-filter_complex', "{$graph}[out]", '-map', '[out]',
-            '-map_metadata', '-1',
+            '-filter_complex',
+            "{$graph}[out]",
+            '-map',
+            '[out]',
+            '-map_metadata',
+            '-1',
             ...$frames,
             ...$this->encoder($ext, $quality),
         ], $inputs, $output);
@@ -719,13 +787,23 @@ class ImageProcessor
         return match ($ext) {
             // mjpeg scale: 2 (best) to 31 (worst)
             'jpg', 'jpeg' => ['-q:v', (string) (int) round(31 - (($q ?? 90) - 1) * 29 / 99), '-update', '1'],
-            'png'         => ['-compression_level', '9', '-update', '1'],
+            'png' => ['-compression_level', '9', '-update', '1'],
             'bmp', 'tiff' => ['-update', '1'],
-            'webp'        => ['-c:v', 'libwebp', '-quality', (string) ($q ?? 80)],
-            'avif'        => ['-c:v', 'libaom-av1', '-still-picture', '1', '-pix_fmt', 'yuv420p',
-                              '-crf', (string) (int) round((100 - ($q ?? 65)) * 63 / 100), '-b:v', '0'],
-            'gif', 'ico'  => [],
-            default       => throw new InvalidArgumentException("Unsupported output format: $ext"),
+            'webp' => ['-c:v', 'libwebp', '-quality', (string) ($q ?? 80)],
+            'avif' => [
+                '-c:v',
+                'libaom-av1',
+                '-still-picture',
+                '1',
+                '-pix_fmt',
+                'yuv420p',
+                '-crf',
+                (string) (int) round((100 - ($q ?? 65)) * 63 / 100),
+                '-b:v',
+                '0'
+            ],
+            'gif', 'ico' => [],
+            default => throw new InvalidArgumentException("Unsupported output format: $ext"),
         };
     }
 
@@ -801,20 +879,39 @@ class ImageProcessor
         return $result;
     }
 
-    private function locate(string $binary, ?string $dir): ?string
+    private function locate(string $binary, ?string $dir = null): ?string
     {
-        $name = PHP_OS_FAMILY === 'Windows' ? "$binary.exe" : $binary;
-        $dirs = $dir !== null ? [$dir] : explode(PATH_SEPARATOR, (string) getenv('PATH'));
+        $isWindows = PHP_OS_FAMILY === 'Windows';
+        $name = $isWindows ? "$binary.exe" : $binary;
 
-        foreach ($dirs as $d) {
-            $path = rtrim($d, '/\\') . DIRECTORY_SEPARATOR . $name;
-            if (is_file($path) && is_executable($path)) {
-                return $path;
-            }
+        // 1. If a specific directory is provided, check it directly
+        if ($dir !== null) {
+            $cleanDir = rtrim($dir, '/\\');
+            $path = $cleanDir . DIRECTORY_SEPARATOR . $name;
+            return (is_file($path) && is_executable($path)) ? $path : null;
+        }
+
+        // 2. Otherwise, ask the system shell to locate the binary
+        $escaped = escapeshellarg($binary);
+        $cmd = $isWindows ? "which $escaped 2>NUL" : "command -v $escaped 2>/dev/null";
+
+        $output = shell_exec($cmd);
+        
+        if (empty($output)) {
+            return null;
+        }
+
+        // `where` on Windows can return multiple lines; grab the first match
+        $lines = preg_split('/\r\n|\r|\n/', trim($output));
+        $foundPath = $lines[0] ?? '';
+
+        if ($foundPath !== '' && is_file($foundPath)) {
+            return dirname($foundPath);
         }
 
         return null;
     }
+
 
     private function realFile(string $path): string
     {
@@ -877,12 +974,12 @@ class ImageProcessor
         }
 
         return match ($pos) {
-            'top-left'     => ["$m", "$m"],
-            'top-right'    => ["$W-$w-$m", "$m"],
-            'bottom-left'  => ["$m", "$H-$h-$m"],
+            'top-left' => ["$m", "$m"],
+            'top-right' => ["$W-$w-$m", "$m"],
+            'bottom-left' => ["$m", "$H-$h-$m"],
             'bottom-right' => ["$W-$w-$m", "$H-$h-$m"],
-            'center'       => ["($W-$w)/2", "($H-$h)/2"],
-            default        => throw new InvalidArgumentException("Unknown position: $pos"),
+            'center' => ["($W-$w)/2", "($H-$h)/2"],
+            default => throw new InvalidArgumentException("Unknown position: $pos"),
         };
     }
 
