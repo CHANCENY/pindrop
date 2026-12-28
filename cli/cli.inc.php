@@ -7,12 +7,14 @@ require __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . "/colors.php";
 require_once __DIR__ . "/cli_printer.php";
 
+
 $serviceProvider = new ServiceProvider();
 $container = $serviceProvider->buildContainer();
 
+$eventsManager = $container->get(EventsManager::class);
+
 $container->get('plugin.services.register');
 
-$eventsManager = $container->get(\Simp\Pindrop\Events\EventsManager::class);
 
 function getAppContainer(): \DI\Container
 {
