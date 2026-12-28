@@ -227,7 +227,7 @@ class System
                 'index.php'    => false,
                 'phpunit.xml'  => false,
                 'pindro'       => false,
-                '.htacess'     => false,
+                '.htaccess'     => false,
                 'README.md'    => false,
             ];
             $backupDirectory = $root . '/backups/' . $this->backupName($version);
