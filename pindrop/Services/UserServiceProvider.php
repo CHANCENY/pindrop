@@ -23,7 +23,7 @@ class UserServiceProvider
     {
         // Current User Service
         $builder->addDefinitions([
-            'current_user' => function(ContainerInterface $container) {
+            'current_user' => static function(ContainerInterface $container) {
                 $database = $container->get('database');
                 $logger = $container->get('logger');
                 $request = $container->get(Request::class);
@@ -41,10 +41,11 @@ class UserServiceProvider
                 CurrentUser::resolveAnonymous();
             },
             
-            CurrentUser::class => fn(ContainerInterface $container) => $container->get('current_user'),
+            CurrentUser::class => static fn(ContainerInterface $container) => $container->get('current_user'),
             
             // User repository service
-            'user_repository' => fn(ContainerInterface $container) => new class($container->get('database'), $container->get('logger')) {
+            'user_repository' => static function (ContainerInterface $container) {
+                return new class($container->get('database'), $container->get('logger')) {
                 public function __construct(private $database, private $logger)
                 {
                 }
@@ -69,10 +70,12 @@ class UserServiceProvider
                     $user = new User($data, $this->database);
                     return $user;
                 }
+                };
             },
             
             // Authentication service
-            'auth_service' => fn(ContainerInterface $container) => new class($container->get('database'), $container->get('logger')) {
+            'auth_service' => static function (ContainerInterface $container) {
+                return new class($container->get('database'), $container->get('logger')) {
                 public function __construct(private $database, private $logger)
                 {
                 }
@@ -116,6 +119,7 @@ class UserServiceProvider
                 {
                     return CurrentUser::revokeAllUserSessions($this->database, $this->logger, $userId);
                 }
+                };
             }
         ]);
     }

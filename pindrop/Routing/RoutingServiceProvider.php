@@ -32,17 +32,17 @@ class RoutingServiceProvider
             'route.provider' => \DI\factory([self::class, 'buildRouteProvider']),
             
             // Route manager (static facade)
-            'route.manager' => fn(\DI\Container $c) => new RouteManager(),
+            'route.manager' => static fn(\DI\Container $c) => new RouteManager(),
             
             // Plugin routes handler
-            'plugin.routes' => fn(\DI\Container $c) => new PluginRoutes($c->get('route.provider'), $c),
+            'plugin.routes' => static fn(\DI\Container $c) => new PluginRoutes($c->get('route.provider'), $c),
             
             // Plugin middleware handler
-            'plugin.middleware' => fn(\DI\Container $c) => new PluginMiddleware($c->get('plugin.manager'), $c),
+            'plugin.middleware' => static fn(\DI\Container $c) => new PluginMiddleware($c->get('plugin.manager'), $c),
             
             // Aliases for convenience
-            RouteProvider::class => fn(\DI\Container $c) => $c->get('route.provider'),
-            RouteManager::class => fn(\DI\Container $c) => $c->get('route.manager'),
+            RouteProvider::class => static fn(\DI\Container $c) => $c->get('route.provider'),
+            RouteManager::class => static fn(\DI\Container $c) => $c->get('route.manager'),
         ];
         
         $builder->addDefinitions($definitions);

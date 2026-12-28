@@ -31,11 +31,11 @@ class ThemeServiceProvider
             'theme.config' => \DI\factory([self::class, 'buildThemeConfig']),
             
             // Theme manager
-            'theme.manager' => fn(\DI\Container $c) => new ThemeManager(\Simp\Pindrop\Services\EnvServiceProvider::getInstance(),
+            'theme.manager' => static fn(\DI\Container $c) => new ThemeManager(\Simp\Pindrop\Services\EnvServiceProvider::getInstance(),
             $c->get('cache'), $c->get('theme.config')['themes_dir']),
             
             // Aliases for convenience
-            ThemeManager::class => fn(\DI\Container $c) => $c->get('theme.manager'),
+            ThemeManager::class => static fn(\DI\Container $c) => $c->get('theme.manager'),
         ];
 
         $builder->addDefinitions($definitions);

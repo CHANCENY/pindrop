@@ -23,15 +23,15 @@ class ConfigServiceProvider
             'config' => \DI\create(ConfigService::class)->constructor(\DI\get(EnvServiceProvider::class)),
             
             // Individual config entries
-            'config.root' => fn() => getenv('ROOT') ?: '',
-            'config.plugin_root' => fn() => getenv('PLUGIN_ROOT') ?: '',
+            'config.root' => static fn() => getenv('ROOT') ?: '',
+            'config.plugin_root' => static fn() => getenv('PLUGIN_ROOT') ?: '',
             
             // Path helpers
-            'paths.root' => fn() => getenv('ROOT') ?: '',
-            'paths.plugins' => fn() => getenv('PLUGIN_ROOT') ?: '',
-            'paths.storage' => fn() => (getenv('ROOT') ?: '') . '/storage',
-            'paths.cache' => fn() => (getenv('ROOT') ?: '') . '/cache',
-            'site.settings' => fn() => new Settings(\getAppContainer()->get('database')),
+            'paths.root' => static fn() => getenv('ROOT') ?: '',
+            'paths.plugins' => static fn() => getenv('PLUGIN_ROOT') ?: '',
+            'paths.storage' => static fn() => (getenv('ROOT') ?: '') . '/storage',
+            'paths.cache' => static fn() => (getenv('ROOT') ?: '') . '/cache',
+            'site.settings' => static fn() => new Settings(\getAppContainer()->get('database')),
         ];
         
         $builder->addDefinitions($definitions);

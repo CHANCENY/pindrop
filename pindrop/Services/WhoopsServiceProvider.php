@@ -24,7 +24,7 @@ class WhoopsServiceProvider
     public function configureContainer(ContainerBuilder $containerBuilder): void
     {
         $containerBuilder->addDefinitions([
-            'whoops' => function (Container $container) {
+            'whoops' => static function (Container $container) {
                 $environment = getenv('APP_ENV') ?: 'development';
                 $debugValue = getenv('DEBUG');
                 $debug = filter_var(

@@ -33,7 +33,7 @@ class FileSystemServiceProvider
             'filesystem.config' => \DI\factory([self::class, 'buildFilesystemConfig']),
 
             // FileSystem service
-            FileSystemInterface::class => function (\DI\Container $container) {
+            FileSystemInterface::class => static function (\DI\Container $container) {
                 $config = $container->get('filesystem.config');
                 $logger = $container->has('logger') ? $container->get('logger') : null;
                 
@@ -41,7 +41,7 @@ class FileSystemServiceProvider
             },
 
             // FileSystem service wrapper
-            FileSystemService::class => function (\DI\Container $container) {
+            FileSystemService::class => static function (\DI\Container $container) {
                 $config = $container->get('filesystem.config');
                 $logger = $container->has('logger') ? $container->get('logger') : null;
                 

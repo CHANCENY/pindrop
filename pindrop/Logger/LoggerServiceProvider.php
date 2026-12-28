@@ -31,10 +31,10 @@ class LoggerServiceProvider
             'logger.config' => \DI\factory([self::class, 'buildLoggerConfig']),
             
             // Null logger (default)
-            'logger.null' => fn() => new NullLogger(),
+            'logger.null' => static fn() => new NullLogger(),
             
             // File logger
-            'logger.file' => fn(\DI\Container $c) => new FileLogger(
+            'logger.file' => static fn(\DI\Container $c) => new FileLogger(
                 $c->get('logger.config')['file'],
                 $c->get('logger.config')['date_format'],
                 $c->get('logger.config')['max_file_size'],
@@ -43,7 +43,7 @@ class LoggerServiceProvider
             ), 
             
             // Database logger
-            'logger.database' => fn(\DI\Container $c) => new DatabaseLogger(
+            'logger.database' => static fn(\DI\Container $c) => new DatabaseLogger(
                 // Keep logger construction independent from DatabaseService,
                 // which itself receives the configured LoggerInterface.
                 new Database($c->get('database.config')),
@@ -60,7 +60,7 @@ class LoggerServiceProvider
             'logger' => \DI\factory([self::class, 'buildLogger']),
             
             // Database service
-            'database.service' => fn(\DI\Container $c) => new DatabaseService(
+            'database.service' => static fn(\DI\Container $c) => new DatabaseService(
                 $c->get('database.config'),
                 $c->get('logger'),
                 $c
@@ -70,11 +70,11 @@ class LoggerServiceProvider
             'database.config' => \DI\factory([self::class, 'buildDatabaseConfig']),
             
             // Aliases for convenience
-            LoggerInterface::class => fn(\DI\Container $c) => $c->get('logger'),
-            NullLogger::class => fn(\DI\Container $c) => $c->get('logger.null'),
-            FileLogger::class => fn(\DI\Container $c) => $c->get('logger.file'),
-            DatabaseLogger::class => fn(\DI\Container $c) => $c->get('logger.database'),
-            DatabaseService::class => fn(\DI\Container $c) => $c->get('database.service'),
+            LoggerInterface::class => static fn(\DI\Container $c) => $c->get('logger'),
+            NullLogger::class => static fn(\DI\Container $c) => $c->get('logger.null'),
+            FileLogger::class => static fn(\DI\Container $c) => $c->get('logger.file'),
+            DatabaseLogger::class => static fn(\DI\Container $c) => $c->get('logger.database'),
+            DatabaseService::class => static fn(\DI\Container $c) => $c->get('database.service'),
         ];
         
         $builder->addDefinitions($definitions);

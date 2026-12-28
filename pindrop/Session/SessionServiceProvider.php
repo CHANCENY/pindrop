@@ -43,7 +43,7 @@ class SessionServiceProvider
              * countActiveSessions() or destroyUserSessions() without
              * duplicating the PDO setup.
              */
-            DatabaseSessionHandler::class => DatabaseSessionHandler::createFromEnv(...),
+            DatabaseSessionHandler::class => static fn(): DatabaseSessionHandler => DatabaseSessionHandler::createFromEnv(),
 
             /**
              * Convenience alias.
@@ -54,12 +54,12 @@ class SessionServiceProvider
              * Session storage wrapper — wraps the static SessionStorage class
              * into a service so it can be injected and tested.
              */
-            'session.storage' => fn() => new SessionStorage(),
+            'session.storage' => static fn() => new SessionStorage(),
 
             /**
              * Session configuration — useful to expose to plugins.
              */
-            'session.config' => fn() => [
+            'session.config' => static fn() => [
                 'lifetime'    => (int)(ini_get('session.gc_maxlifetime') ?: 1440),
                 'cookie_name' => session_name(),
                 'backend'     => 'database',

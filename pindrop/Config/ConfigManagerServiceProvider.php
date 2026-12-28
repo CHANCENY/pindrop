@@ -25,12 +25,12 @@ class ConfigManagerServiceProvider
     public function configureContainer(ContainerBuilder $builder): void
     {
         $builder->addDefinitions([
-            'config.manager' => fn() => new ConfigManager(
-                $this->envProvider->get('CONFIG')
+            'config.manager' => static fn() => new ConfigManager(
+                (string) (getenv('CONFIG') ?: '')
             ),
-            ConfigManager::class => fn(Container $container) => $container->get('config.manager'),
-            ConfigInterface::class => fn(Container $container) => $container->get('config.manager'),
-            'yaml.config' => fn(Container $container) => $container->get('config.manager'),
+            ConfigManager::class => static fn(Container $container) => $container->get('config.manager'),
+            ConfigInterface::class => static fn(Container $container) => $container->get('config.manager'),
+            'yaml.config' => static fn(Container $container) => $container->get('config.manager'),
         ]);
     }
 }

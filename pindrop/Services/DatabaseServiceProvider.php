@@ -31,7 +31,7 @@ class DatabaseServiceProvider
             /**
              * Database configuration
              */
-            'database.config' => function () {
+            'database.config' => static function () {
                 $persistent = (bool)(getenv('DB_PERSISTENT') ?: false);
                 $charset    = getenv('DB_CHARSET')   ?: 'utf8mb4';
                 $collation  = getenv('DB_COLLATION') ?: 'utf8mb4_unicode_ci';
@@ -75,7 +75,7 @@ class DatabaseServiceProvider
             /**
              * Database service
              */
-            DatabaseService::class => function (\DI\Container $container) {
+            DatabaseService::class => static function (\DI\Container $container) {
                 $config = $container->get('database.config');
                 $logger = $container->has(LoggerInterface::class)
                     ? $container->get(LoggerInterface::class)
@@ -105,7 +105,7 @@ class DatabaseServiceProvider
             /**
              * PDO connection (for direct access if needed)
              */
-            'database.table.registry' => function (\DI\Container $container) {
+            'database.table.registry' => static function (\DI\Container $container) {
                 // Return the PluginTableRegistry owned by PluginManager.
                 // This is the authoritative registry populated during plugin
                 // discovery — all permission lookups must use this instance.
@@ -113,12 +113,12 @@ class DatabaseServiceProvider
                 return $pluginManager->getTableRegistry();
             },
 
-            \PDO::class => fn(\DI\Container $container) => $container->get(DatabaseService::class)->getPdo(),
+            \PDO::class => static fn(\DI\Container $container) => $container->get(DatabaseService::class)->getPdo(),
 
             /**
              * Database connection factory
              */
-            'database.connection_factory' => fn(\DI\Container $container) => function (?array $config = null) use ($container) {
+            'database.connection_factory' => static fn(\DI\Container $container) => static function (?array $config = null) use ($container) {
                 $dbConfig = $config ?? $container->get('database.config');
                 $logger = $container->has(LoggerInterface::class) 
                     ? $container->get(LoggerInterface::class) 
@@ -130,7 +130,7 @@ class DatabaseServiceProvider
             /**
              * Database query logger
              */
-            'database.query_logger' => fn(\DI\Container $container) => function (string $query, array $params = [], ?float $duration = null) use ($container) {
+            'database.query_logger' => static fn(\DI\Container $container) => static function (string $query, array $params = [], ?float $duration = null) use ($container) {
                 if ($container->has(LoggerInterface::class)) {
                     $logger = $container->get(LoggerInterface::class);
                     
@@ -151,7 +151,8 @@ class DatabaseServiceProvider
             /**
              * Database transaction manager
              */
-            'database.transaction_manager' => fn(\DI\Container $container) => new class($container) {
+            'database.transaction_manager' => static function (\DI\Container $container) {
+                return new class($container) {
                 private array $transactions = [];
 
                 public function __construct(private readonly \DI\Container $container)
@@ -213,12 +214,14 @@ class DatabaseServiceProvider
                     $database = $this->container->get(DatabaseService::class);
                     return $database->transaction($callback);
                 }
+                };
             },
 
             /**
              * Database query builder factory
              */
-            'database.query_builder' => fn(\DI\Container $container) => new readonly class($container) {
+            'database.query_builder' => static function (\DI\Container $container) {
+                return new class($container) {
                 public function __construct(private \DI\Container $container)
                 {
                 }
@@ -227,12 +230,14 @@ class DatabaseServiceProvider
                 {
                     return new QueryBuilderHelper($table, $this->container->get(DatabaseService::class));
                 }
+                };
             },
 
             /**
              * Database health checker
              */
-            'database.health_checker' => fn(\DI\Container $container) => new readonly class($container) {
+            'database.health_checker' => static function (\DI\Container $container) {
+                return new class($container) {
                 public function __construct(private \DI\Container $container)
                 {
                 }
@@ -264,6 +269,7 @@ class DatabaseServiceProvider
                     $check = $this->check();
                     return $check['status'] === 'healthy';
                 }
+                };
             },
         ]);
     }

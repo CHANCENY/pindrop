@@ -206,11 +206,11 @@ class EnvServiceProvider
         }
 
         // Add common environment-related services
-        $definitions['env.root'] = fn() => $_ENV['ROOT'] ?? null;
-        $definitions['env.plugin_root'] = fn() => $_ENV['PLUGIN_ROOT'] ?? null;
-        $definitions['env.all'] = fn() => $_ENV;
+        $definitions['env.root'] = static fn() => $_ENV['ROOT'] ?? null;
+        $definitions['env.plugin_root'] = static fn() => $_ENV['PLUGIN_ROOT'] ?? null;
+        $definitions['env.all'] = static fn() => $_ENV;
         $definitions['env.services'] = \DI\value($this); // pre-built instance, \DIalue() bypasses compilation
-        $definitions['container'] = (fn(Container $c) => $c);
+        $definitions['container'] = static fn(Container $c) => $c;
 
         $builder->addDefinitions($definitions);
     }

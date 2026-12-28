@@ -24,8 +24,8 @@ class MenuServiceProvider
     public function configureContainer(ContainerBuilder $containerBuilder): void
     {
         $containerBuilder->addDefinitions([
-            'menu.manager' => fn(Container $container) => new MenuManager($container->get('plugin.manager'), $container),
-            'menu.renderer' => fn(Container $container) => new MenuRenderer($container->get('menu.manager')),
+            'menu.manager' => static fn(Container $container) => new MenuManager($container->get('plugin.manager'), $container),
+            'menu.renderer' => static fn(Container $container) => new MenuRenderer($container->get('menu.manager')),
         ]);
     }
 }

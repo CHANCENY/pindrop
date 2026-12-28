@@ -29,10 +29,10 @@ class MailServiceProvider
             'mail.config' => \DI\factory([self::class, 'buildMailConfig']),
             
             // Mail manager
-            'mail.manager' => fn(\DI\Container $c) => new MailManager($c->get('mail.config'), $c->get('logger'), $c->get('env.services'), $c),
+            'mail.manager' => static fn(\DI\Container $c) => new MailManager($c->get('mail.config'), $c->get('logger'), $c->get('env.services'), $c),
             
             // Aliases for convenience
-            MailManager::class => fn(\DI\Container $c) => $c->get('mail.manager'),
+            MailManager::class => static fn(\DI\Container $c) => $c->get('mail.manager'),
         ];
         
         $builder->addDefinitions($definitions);

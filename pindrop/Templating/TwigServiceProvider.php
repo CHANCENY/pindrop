@@ -31,12 +31,12 @@ class TwigServiceProvider
             'twig.config' => \DI\factory([self::class, 'buildTwigConfig']),
             
             // Twig engine
-            'twig.engine' => fn(\DI\Container $c) => new TwigEngine($c->get('theme.manager'), \Simp\Pindrop\Services\EnvServiceProvider::getInstance(), $c),
+            'twig.engine' => static fn(\DI\Container $c) => new TwigEngine($c->get('theme.manager'), \Simp\Pindrop\Services\EnvServiceProvider::getInstance(), $c),
             
             // Aliases for convenience
-            TwigEngine::class => fn(\DI\Container $c) => $c->get('twig.engine'),
-            'twig' => fn(\DI\Container $c) => $c->get('twig.engine'),
-            'library' => fn(Container $c) => new LibraryAssets(
+            TwigEngine::class => static fn(\DI\Container $c) => $c->get('twig.engine'),
+            'twig' => static fn(\DI\Container $c) => $c->get('twig.engine'),
+            'library' => static fn(Container $c) => new LibraryAssets(
                 $c->get('database'),
                 $c->get('cache'),
                 $c->get('plugin.manager'),

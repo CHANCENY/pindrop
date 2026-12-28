@@ -29,10 +29,10 @@ class SchemaServiceProvider
             'schema.config' => \DI\factory([self::class, 'buildSchemaConfig']),
             
             // Schema handler
-            'schema.handler' => fn(\DI\Container $c) => new SchemaHandler($c->get('database.service')->getDatabase(), $c->get('logger'), $c->get('schema.config')['schema_path']),
+            'schema.handler' => static fn(\DI\Container $c) => new SchemaHandler($c->get('database.service')->getDatabase(), $c->get('logger'), $c->get('schema.config')['schema_path']),
             
             // Aliases for convenience
-            SchemaHandler::class => fn(\DI\Container $c) => $c->get('schema.handler'),
+            SchemaHandler::class => static fn(\DI\Container $c) => $c->get('schema.handler'),
         ];
         
         $builder->addDefinitions($definitions);

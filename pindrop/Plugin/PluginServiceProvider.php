@@ -34,7 +34,7 @@ class PluginServiceProvider
             'plugin.manager' => \DI\factory([self::class, 'buildPluginManager']),
             
             // Aliases for convenience
-            PluginManager::class => fn(\DI\Container $c) => $c->get('plugin.manager'),
+            PluginManager::class => static fn(\DI\Container $c) => $c->get('plugin.manager'),
         ];
 
         $builder->addDefinitions($definitions);

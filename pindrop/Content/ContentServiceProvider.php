@@ -25,7 +25,8 @@ class ContentServiceProvider
         $builder->addDefinitions([
 
             // Content Factory Service
-            'content.factory' => fn(ContainerInterface $container) => new class($container->get('database'), $container->get('logger'), $container) {
+            'content.factory' => static function (ContainerInterface $container) {
+                return new class($container->get('database'), $container->get('logger'), $container) {
                 public function __construct(protected $database, protected $logger, protected ContainerInterface $container){}
                 
                 public function storage(string $classNameOrEntityName)
@@ -57,10 +58,12 @@ class ContentServiceProvider
                     // Return a new instance of the given class
                     return new $className($this->database, $this->logger);
                 }
+                };
             },
 
             // Content Repository Service
-            'content.repository' => fn(ContainerInterface $container) => new class($container->get('database'), $container->get('logger'), $container) {
+            'content.repository' => static function (ContainerInterface $container) {
+                return new class($container->get('database'), $container->get('logger'), $container) {
                 private array $entities;
 
                 public function __construct(protected DatabaseService $database, protected $logger, protected ContainerInterface $container)
@@ -165,6 +168,7 @@ class ContentServiceProvider
                     }
                     return null;
                 }
+                };
             }
 
         ]);
