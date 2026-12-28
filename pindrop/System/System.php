@@ -216,6 +216,19 @@ class System
                 'cli' => true,
                 'docs' => true,
                 'bootstrap.inc' => false,
+                'errors' => true,
+                'tests'  => true,
+                'core'   => true,
+                'security' => true,
+                'security.php' => false,
+                'rector.php'   => false,
+                'cron'         => false,
+                '.env.example' => false,
+                'index.php'    => false,
+                'phpunit.xml'  => false,
+                'pindro'       => false,
+                '.htacess'     => false,
+                'README.md'    => false,
             ];
             $backupDirectory = $root . '/backups/' . $this->backupName($version);
 
