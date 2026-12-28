@@ -287,6 +287,18 @@ class System
                 );
             }
 
+            // Put back the user's modules from contrib and custom that the release does not ship.
+            $backupModules = $backupDirectory . '/modules';
+            if (is_dir($backupModules)) {
+                $this->restoreModuleAdditions($backupModules, $root . '/modules');
+            }
+
+            // Put back the user's themes that the release does not ship.
+            $backupThemes = $backupDirectory . '/themes';
+            if (is_dir($backupThemes)) {
+                $this->restoreThemeAdditions($backupThemes, $root . '/themes');
+            }
+
             if (!$this->removePath($extractionDirectory)) {
                 throw new RuntimeException('Could not clean the temporary extraction directory.');
             }
@@ -894,6 +906,111 @@ class System
         if (!$this->directoryContainsFiles($directory)) {
             rmdir($directory);
         }
+    }
+
+    private function restoreModuleAdditions(string $backupModules, string $newModules): void
+    {
+        foreach (['contrib', 'custom'] as $group) {
+            $source = $backupModules . '/' . $group;
+            $target = $newModules . '/' . $group;
+            if (is_link($source) || !is_dir($source)) {
+                continue;
+            }
+            if (is_link($target)) {
+                throw new RuntimeException("Refusing to restore modules into a symlinked directory: $target");
+            }
+            $this->ensureDirectory($target);
+
+            $entries = scandir($source);
+            if ($entries === false) {
+                throw new RuntimeException("Cannot read the previous $group modules: $source");
+            }
+            foreach ($entries as $entry) {
+                if ($entry === '.' || $entry === '..') {
+                    continue;
+                }
+                $sourcePath = $source . '/' . $entry;
+                $targetPath = $target . '/' . $entry;
+                if (is_link($sourcePath)) {
+                    throw new RuntimeException("Refusing to restore a symlinked module: $sourcePath");
+                }
+                if (file_exists($targetPath) || is_link($targetPath)) {
+                    // Keep the module that the release ships.
+                    continue;
+                }
+                if (!$this->copyPath($sourcePath, $targetPath)) {
+                    throw new RuntimeException("Cannot restore the previous module: $sourcePath");
+                }
+            }
+        }
+    }
+
+    private function restoreThemeAdditions(string $backupThemes, string $newThemes): void
+    {
+        if (is_link($backupThemes) || !is_dir($backupThemes)) {
+            return;
+        }
+        if (is_link($newThemes)) {
+            throw new RuntimeException("Refusing to restore themes into a symlinked directory: $newThemes");
+        }
+        $this->ensureDirectory($newThemes);
+
+        $entries = scandir($backupThemes);
+        if ($entries === false) {
+            throw new RuntimeException("Cannot read the previous themes: $backupThemes");
+        }
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $sourcePath = $backupThemes . '/' . $entry;
+            $targetPath = $newThemes . '/' . $entry;
+            if (is_link($sourcePath)) {
+                throw new RuntimeException("Refusing to restore a symlinked theme: $sourcePath");
+            }
+            if (file_exists($targetPath) || is_link($targetPath)) {
+                // Keep the theme that the release ships.
+                continue;
+            }
+            if (!$this->copyPath($sourcePath, $targetPath)) {
+                throw new RuntimeException("Cannot restore the previous theme: $sourcePath");
+            }
+        }
+    }
+
+    private function copyPath(string $source, string $destination): bool
+    {
+        if (is_link($source)) {
+            return false;
+        }
+        if (is_file($source)) {
+            $this->ensureDirectory(dirname($destination));
+            if (!copy($source, $destination)) {
+                return false;
+            }
+            $permissions = fileperms($source);
+            if ($permissions !== false) {
+                chmod($destination, $permissions & 0777);
+            }
+            return true;
+        }
+        if (!is_dir($source)) {
+            return false;
+        }
+        $this->ensureDirectory($destination);
+        $entries = scandir($source);
+        if ($entries === false) {
+            return false;
+        }
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            if (!$this->copyPath($source . '/' . $entry, $destination . '/' . $entry)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private function rollbackChanges(array $changes): array
