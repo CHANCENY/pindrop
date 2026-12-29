@@ -38,6 +38,7 @@ return [
     'plugin:download' => 'downloadPlugin',
     'plugin:remove' => 'removePlugin',
     'plugin:create' => 'createPlugin',
+    'plugin:update' => 'downloadAndReplace',
     ...$commands
 ];
 
@@ -573,4 +574,94 @@ function createPlugin(CLIPrinter $printer, ...$values): void
         }
     }
 
+}
+
+function downloadAndReplace(CLIPrinter $printer, ...$values): void
+{
+    $plugin_id = $values[1][2] ?? null;
+
+    if (empty($plugin_id)) {
+        $printer->printLine("Plugin name not given please run like ./pindro plugin:update <plugin_id>", RED);
+        return;
+    }
+
+    /**@var PluginManager $pluginManager **/
+    $pluginManager = \getAppContainer()->get('plugin.manager');
+
+    $list_plugins = explode(',', $plugin_id);
+
+    foreach ($list_plugins as $plugin_id) {
+        $plugin_id = trim(trim($plugin_id), ",");
+
+        if (empty($plugin_id)) {
+            continue;
+        }
+
+        $printer->printLine("Downloading..." . $plugin_id, GREEN);
+        $gitBinary = exec("which git");
+        $downloadDir = __DIR__ . DIRECTORY_SEPARATOR . "downloads";
+
+        if (is_dir($downloadDir)) {
+            deleteDirectory($downloadDir);
+        }
+
+        if (!mkdir($downloadDir, 0777, true) && !is_dir($downloadDir)) {
+            $printer->printLine("Could not create download directory: " . $downloadDir, RED);
+            continue;
+        }
+
+        if (!is_writable($downloadDir)) {
+            chmod($downloadDir, 0777);
+        }
+
+        if (!str_ends_with($gitBinary, "git")) {
+            $printer->printLine("Git binary not found", RED);
+            deleteDirectory($downloadDir);
+            continue;
+        }
+
+        $command = "{$gitBinary} clone -b {$plugin_id} --single-branch https://github.com/CHANCENY/pindrop-features.git {$downloadDir}";
+        $finished = exec($command, $output, $exitCode);
+
+        sleep(5);
+
+        if ($exitCode !== 0) {
+            $printer->printLine("Failed to download plugin: " . $plugin_id, RED);
+            deleteDirectory($downloadDir);
+            continue;
+        }
+
+        $sourcePath = $downloadDir . DIRECTORY_SEPARATOR . $plugin_id;
+
+        if (!is_dir($sourcePath)) {
+            $printer->printLine("Downloaded plugin folder not found: " . $plugin_id, RED);
+            deleteDirectory($downloadDir);
+            continue;
+        }
+
+        $pluginsPath = rtrim($pluginManager->getPluginRoot(), DIRECTORY_SEPARATOR)
+            . DIRECTORY_SEPARATOR . 'contrib';
+
+        if (!is_dir($pluginsPath)) {
+            mkdir($pluginsPath, 0777, true);
+        }
+
+        $pluginPath = $pluginsPath . DIRECTORY_SEPARATOR . $plugin_id;
+
+        if (is_dir($pluginPath) || file_exists($pluginPath)) {
+            if (!deleteDirectory($pluginPath)) {
+                $printer->printLine("Failed to delete old plugin: " . $plugin_id, RED);
+                deleteDirectory($downloadDir);
+                continue;
+            }
+        }
+
+        if (rename($sourcePath, $pluginPath)) {
+            $printer->printLine("Plugin updated: " . $plugin_id, GREEN);
+        } else {
+            $printer->printLine("Failed to move plugin: " . $plugin_id . " from " . $sourcePath, RED);
+        }
+
+        deleteDirectory($downloadDir);
+    }
 }

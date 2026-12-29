@@ -64,7 +64,6 @@ CREATE TABLE IF NOT EXISTS `users` (
     INDEX `idx_display_name` (`display_name`),
 
     CONSTRAINT `chk_status` CHECK (`status` IN ('active','inactive','suspended','banned','pending')),
-    CONSTRAINT `chk_role` CHECK (`role` IN ('super_admin','admin','moderator','user','guest')),
     CONSTRAINT `chk_gender` CHECK (`gender` IN ('male','female','other','prefer_not_to_say')),
     CONSTRAINT `chk_profile_visibility` CHECK (`profile_visibility` IN ('public','private','friends_only'))
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
